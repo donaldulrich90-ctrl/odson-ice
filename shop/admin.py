@@ -1,6 +1,6 @@
 from django.contrib import admin
 
-from .models import (Customer, Driver, Expense, Order, OrderItem, Product,
+from .models import (Customer, Driver, Expense, Order, OrderItem, Product, PromoVideo,
                      RentalEquipment, RentalPayment, RentalRequest, StockMovement, Zone)
 
 
@@ -97,6 +97,13 @@ class RentalPaymentAdmin(admin.ModelAdmin):
     list_filter = ("date",)
     search_fields = ("rental__reference", "note")
     date_hierarchy = "date"
+
+
+@admin.register(PromoVideo)
+class PromoVideoAdmin(admin.ModelAdmin):
+    list_display = ("title", "youtube_url", "is_active", "position")
+    list_editable = ("is_active", "position")
+    search_fields = ("title",)
 
 
 @admin.register(Expense)

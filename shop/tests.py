@@ -3,8 +3,8 @@ from django.test import TestCase
 from django.urls import reverse
 from django.utils import timezone
 
-from .models import (Customer, Expense, Order, Product, RentalEquipment, RentalPayment,
-                     RentalRequest, StockMovement, Zone, normalize_phone)
+from .models import (Customer, Expense, Order, Product, PromoVideo, RentalEquipment,
+                     RentalPayment, RentalRequest, StockMovement, Zone, normalize_phone)
 from .notifications import _intl, send_whatsapp, whatsapp_configured
 
 
@@ -378,6 +378,30 @@ class ManagerToolsTests(TestCase):
         self.assertEqual(c.credit_limit, 20000)
         self.assertEqual(p.price_for(c), 850)
         self.assertTrue(get_user_model().objects.filter(username="76112233").exists())
+
+
+class PromoVideoTests(BaseData):
+    def test_embed_url_youtube_and_vimeo(self):
+        self.assertEqual(PromoVideo(youtube_url="https://youtu.be/abc12345").embed_url,
+                         "https://www.youtube.com/embed/abc12345")
+        self.assertEqual(PromoVideo(youtube_url="https://www.youtube.com/watch?v=abc12345").embed_url,
+                         "https://www.youtube.com/embed/abc12345")
+        self.assertEqual(PromoVideo(youtube_url="https://vimeo.com/76979871").embed_url,
+                         "https://player.vimeo.com/video/76979871")
+
+    def test_active_video_shows_on_home(self):
+        PromoVideo.objects.create(title="Spot ODSON", youtube_url="https://youtu.be/abc12345", is_active=True)
+        resp = self.client.get(reverse("shop:home"))
+        self.assertContains(resp, "youtube.com/embed/abc12345")
+        self.assertContains(resp, "En vidéo")
+
+    def test_staff_adds_video(self):
+        staff = get_user_model().objects.create_user("g", password="x", is_staff=True)
+        self.client.force_login(staff)
+        self.client.post(reverse("shop:videos"), {
+            "title": "Pub", "youtube_url": "https://youtu.be/abc12345", "position": 0, "is_active": "on",
+        })
+        self.assertTrue(PromoVideo.objects.filter(title="Pub").exists())
 
 
 class TeamTests(TestCase):

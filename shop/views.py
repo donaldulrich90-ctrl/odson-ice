@@ -12,7 +12,7 @@ from .cart import Cart, current_customer
 from .notifications import notify_new_order, notify_new_rental
 from .forms import (CheckoutForm, LoginForm, MomoReferenceForm, ProSignupForm,
                     RentalRequestForm, TrackForm)
-from .models import (Customer, Order, OrderItem, Product, RentalEquipment,
+from .models import (Customer, Order, OrderItem, Product, PromoVideo, RentalEquipment,
                      RentalRequest, Zone, normalize_phone)
 
 SESSION_ORDERS = "odson_my_orders"
@@ -44,6 +44,7 @@ def home(request):
         "has_examples": any(p.is_example for p in products),
         "customer": customer,
         "zones": Zone.objects.filter(is_active=True),
+        "promo_videos": PromoVideo.objects.filter(is_active=True),
     })
 
 

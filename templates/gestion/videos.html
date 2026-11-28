@@ -1,0 +1,39 @@
+{% extends "gestion/base.html" %}{% load odson %}
+{% block title %}Vidéos — {{ odson.NAME }}{% endblock %}
+{% block gestion %}
+<div class="g-head"><h1>Vidéos publicitaires</h1></div>
+
+<div class="g-grid">
+  <div class="card" style="order:2;padding:0">
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Titre</th><th>Source</th><th>État</th><th></th></tr></thead>
+        <tbody>
+        {% for v in videos %}
+          <tr>
+            <td><strong>{{ v.title }}</strong></td>
+            <td class="small">{% if v.youtube_url %}<a href="{{ v.youtube_url }}" target="_blank" rel="noopener">lien</a>{% elif v.video %}fichier{% endif %}</td>
+            <td>{% if v.is_active %}<span class="ok">Affichée</span>{% else %}<span class="muted">Masquée</span>{% endif %}</td>
+            <td><form method="post" action="{% url 'shop:video_delete' v.pk %}" onsubmit="return confirm('Supprimer cette vidéo ?')">{% csrf_token %}<button class="btn sm ghost">✕</button></form></td>
+          </tr>
+        {% empty %}<tr><td colspan="4" class="center muted">Aucune vidéo. Ajoutez-en une à droite.</td></tr>{% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <form method="post" enctype="multipart/form-data" class="card" novalidate style="order:1">
+    {% csrf_token %}
+    <h2 style="font-size:1.15rem">Ajouter une vidéo</h2>
+    {% if form.non_field_errors %}<div class="alert" style="margin-bottom:1rem">{{ form.non_field_errors|join:" " }}</div>{% endif %}
+    {% include "shop/_field.html" with f=form.title %}
+    {% include "shop/_field.html" with f=form.youtube_url %}
+    {% include "shop/_field.html" with f=form.video %}
+    {% include "shop/_field.html" with f=form.poster %}
+    {% include "shop/_field.html" with f=form.position %}
+    <div class="field" style="display:flex;align-items:center;gap:.5rem">{{ form.is_active }} <label for="{{ form.is_active.id_for_label }}" style="margin:0">{{ form.is_active.label }}</label></div>
+    <button class="btn red">Ajouter la vidéo</button>
+    <p class="small muted" style="margin-bottom:0">Le plus simple : mettez votre spot sur <strong>YouTube</strong> puis collez le lien ici. Les vidéos affichées apparaissent sur la page d'accueil.</p>
+  </form>
+</div>
+{% endblock %}

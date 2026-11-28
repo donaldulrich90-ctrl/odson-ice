@@ -17,9 +17,9 @@ from django.db import transaction
 from django.http import Http404, HttpResponse
 
 from .forms import (ExpenseForm, OrderStatusForm, ProApprovalForm, ProductForm,
-                    StaffAccountForm, StaffMemberForm, StockMovementForm)
+                    PromoVideoForm, StaffAccountForm, StaffMemberForm, StockMovementForm)
 from .notifications import notify_reservation_confirmed
-from .models import (Customer, Driver, Expense, Order, OrderItem, Product,
+from .models import (Customer, Driver, Expense, Order, OrderItem, Product, PromoVideo,
                      RentalPayment, RentalRequest, StockMovement)
 
 ACTIVE = ~Q(status=Order.STATUS_CANCELLED)
@@ -583,6 +583,26 @@ def _to_int(value):
         return None
 
 
+# ---------- Vidéos publicitaires ----------
+
+@staff_member_required
+def videos(request):
+    form = PromoVideoForm(request.POST or None, request.FILES or None)
+    if request.method == "POST" and form.is_valid():
+        form.save()
+        messages.success(request, "Vidéo ajoutée.")
+        return redirect("shop:videos")
+    return render(request, "gestion/videos.html", {"form": form, "videos": PromoVideo.objects.all()})
+
+
+@staff_member_required
+@require_POST
+def video_delete(request, pk):
+    PromoVideo.objects.filter(pk=pk).delete()
+    messages.info(request, "Vidéo supprimée.")
+    return redirect("shop:videos")
+
+
 # ---------- Équipe (réservé au patron / superuser) ----------
 
 @staff_member_required
@@ -625,11 +645,20 @@ def products(request):
     form = ProductForm()
     if request.method == "POST":
         if request.POST.get("action") == "create":
-            form = ProductForm(request.POST)
+            form = ProductForm(request.POST, request.FILES)
             if form.is_valid():
                 product = form.save()
                 messages.success(request, f"Produit « {product.name} » créé.")
                 return redirect("shop:products")
+        elif request.POST.get("action") == "photo":
+            product = Product.objects.filter(pk=request.POST.get("product")).first()
+            if product and request.FILES.get("image"):
+                product.image = request.FILES["image"]
+                product.save(update_fields=["image"])
+                messages.success(request, f"Photo de « {product.name} » mise à jour.")
+            else:
+                messages.error(request, "Choisissez un produit et une image.")
+            return redirect("shop:products")
         else:  # mise à jour groupée des prix
             updated = 0
             for p in Product.objects.all():

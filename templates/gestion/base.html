@@ -11,6 +11,7 @@
       <a href="{% url 'shop:deliveries' %}" class="{% if u == 'deliveries' %}on{% endif %}">🚚 Livraisons</a>
       <a href="{% url 'shop:stock' %}" class="{% if u == 'stock' %}on{% endif %}">🧊 Stock</a>
       <a href="{% url 'shop:products' %}" class="{% if u == 'products' %}on{% endif %}">🏷️ Produits & prix</a>
+      <a href="{% url 'shop:videos' %}" class="{% if u == 'videos' %}on{% endif %}">🎬 Vidéos</a>
       <a href="{% url 'shop:rentals_manage' %}" class="{% if u == 'rentals_manage' %}on{% endif %}">📦 Locations {% if nav_new_rentals %}<span class="badge">{{ nav_new_rentals }}</span>{% endif %}</a>
       <a href="{% url 'shop:pros' %}" class="{% if u == 'pros' %}on{% endif %}">🤝 Clients & revendeurs {% if nav_pending_pros %}<span class="badge">{{ nav_pending_pros }}</span>{% endif %}</a>
       <a href="{% url 'shop:accounting' %}" class="{% if u == 'accounting' %}on{% endif %}">📈 Comptabilité</a>

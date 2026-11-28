@@ -587,6 +587,41 @@ class RentalPayment(models.Model):
         return f"{self.amount} FCFA — {self.rental.reference}"
 
 
+class PromoVideo(models.Model):
+    """Vidéo publicitaire affichée sur la page d'accueil."""
+    title = models.CharField("titre", max_length=150)
+    youtube_url = models.URLField(
+        "lien YouTube / Vimeo", blank=True,
+        help_text="Collez le lien de la vidéo (YouTube, Vimeo). Laissez vide si vous envoyez un fichier.")
+    video = models.FileField(
+        "fichier vidéo", upload_to="promos/", blank=True,
+        help_text="Pour une courte vidéo hébergée ici (mp4). Préférez un lien YouTube pour les grosses vidéos.")
+    poster = models.ImageField("image d'aperçu", upload_to="promos/", blank=True)
+    is_active = models.BooleanField("affichée", default=True)
+    position = models.PositiveIntegerField("ordre", default=0)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["position", "-created_at"]
+        verbose_name = "vidéo publicitaire"
+        verbose_name_plural = "vidéos publicitaires"
+
+    def __str__(self):
+        return self.title
+
+    @property
+    def embed_url(self):
+        """Transforme un lien YouTube/Vimeo en lien intégrable."""
+        url = self.youtube_url or ""
+        m = re.search(r"(?:youtu\.be/|youtube\.com/(?:watch\?v=|embed/|shorts/|live/))([\w-]{6,})", url)
+        if m:
+            return f"https://www.youtube.com/embed/{m.group(1)}"
+        m = re.search(r"vimeo\.com/(\d+)", url)
+        if m:
+            return f"https://player.vimeo.com/video/{m.group(1)}"
+        return url
+
+
 class Expense(models.Model):
     """Charge / dépense de l'entreprise (tout ce qui « charge »)."""
     CAT_EAU = "eau"

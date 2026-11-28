@@ -25,6 +25,9 @@ Django 5, SQLite (ou PostgreSQL), déployable sur Coolify avec le `Dockerfile` f
 - Suivi de commande par référence + téléphone (`/suivi/`).
 - **Localisation du siège** (adresse + bouton « Itinéraire » Google Maps, carte optionnelle).
 - **Bannière promo automatique** qui disparaît après la date de fin (`ODSON_PROMO_END`).
+- **Application installable (PWA)** : une invitation à installer apparaît dès l'ouverture
+  (bouton « Installer » + instructions iPhone), et l'app s'ouvre en plein écran avec son icône.
+- **Vidéos publicitaires** sur l'accueil (gérées depuis le back-office).
 
 **Location de matériel** (`/location/`) — congélateurs et glacières
 - Congélateur 170 L (~50 kg de glaçons) : **7 500 FCFA/mois**, caution **50 000 FCFA**,
@@ -47,8 +50,11 @@ Django 5, SQLite (ou PostgreSQL), déployable sur Coolify avec le `Dockerfile` f
 - Stock : entrées de production, pertes (fonte, casse), ajustements ; déduction automatique
   à la confirmation d'une commande et remise en stock en cas d'annulation.
 - Validation des comptes pros et réglage de leur plafond de crédit.
-- **Produits & prix** (`/gestion/produits/`) : créer un produit et saisir les prix
-  (vente, gros, **prix de revient**) sans passer par l'administration ; mise à jour groupée en un clic.
+- **Produits & prix** (`/gestion/produits/`) : créer un produit, saisir les prix
+  (vente, gros, **prix de revient**) et **charger une vraie photo** du produit, sans passer par l'administration ;
+  mise à jour groupée des prix en un clic.
+- **Vidéos publicitaires** (`/gestion/videos/`) : ajouter un spot (lien YouTube/Vimeo ou fichier) ;
+  les vidéos actives s'affichent sur la page d'accueil (section « En vidéo »).
 - **Clients & revendeurs** (`/gestion/pros/`) : **créer directement** un compte pro ou **revendeur**
   (validé immédiatement, tarifs de gros), en plus de valider les demandes d'inscription.
 - **Comptabilité & rentabilité** (`/gestion/comptabilite/`) : compte de résultat par **jour / semaine / mois**,

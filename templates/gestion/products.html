@@ -1,4 +1,4 @@
-{% extends "gestion/base.html" %}{% load odson %}
+{% extends "gestion/base.html" %}{% load static odson %}
 {% block title %}Produits & prix — {{ odson.NAME }}{% endblock %}
 {% block gestion %}
 <div class="g-head"><h1>Produits & prix</h1></div>
@@ -11,7 +11,14 @@
       <tbody>
       {% for p in products %}
         <tr>
-          <td><strong>{{ p.name }}</strong><br><span class="small muted">{{ p.unit_label }} · {{ p.weight_kg|floatformat:"-2" }} kg</span></td>
+          <td>
+            <div style="display:flex;align-items:center;gap:.6rem">
+              {% if p.image %}<img src="{{ p.image.url }}" alt="" style="width:40px;height:40px;object-fit:cover;border-radius:8px">
+              {% elif p.static_image %}<img src="{% static p.static_image %}" alt="" style="width:40px;height:40px;object-fit:cover;border-radius:8px">
+              {% else %}<span style="width:40px;height:40px;border-radius:8px;background:var(--sky);display:inline-flex;align-items:center;justify-content:center">🧊</span>{% endif %}
+              <span><strong>{{ p.name }}</strong><br><span class="small muted">{{ p.unit_label }} · {{ p.weight_kg|floatformat:"-2" }} kg</span></span>
+            </div>
+          </td>
           <td class="num"><input type="number" name="price_{{ p.pk }}" value="{{ p.price }}" min="0" step="50" style="width:100px;text-align:right"></td>
           <td class="num"><input type="number" name="pro_{{ p.pk }}" value="{{ p.pro_price|default_if_none:'' }}" min="0" step="50" placeholder="public" style="width:100px;text-align:right"></td>
           <td class="num"><input type="number" name="cost_{{ p.pk }}" value="{{ p.cost_price }}" min="0" step="50" style="width:100px;text-align:right"></td>
@@ -25,25 +32,47 @@
   <div style="padding:.9rem 1.1rem"><button class="btn">Enregistrer les prix</button></div>
 </form>
 
-<div class="card">
-  <h2 style="font-size:1.15rem">Ajouter un produit</h2>
-  <form method="post" novalidate>
-    {% csrf_token %}
-    <input type="hidden" name="action" value="create">
-    {% if form.non_field_errors %}<div class="alert" style="margin-bottom:1rem">{{ form.non_field_errors|join:" " }}</div>{% endif %}
-    <div class="form-grid">
-      {% include "shop/_field.html" with f=form.name %}
-      {% include "shop/_field.html" with f=form.unit_label %}
-      {% include "shop/_field.html" with f=form.weight_kg %}
-      {% include "shop/_field.html" with f=form.price %}
-      {% include "shop/_field.html" with f=form.pro_price %}
-      {% include "shop/_field.html" with f=form.cost_price %}
-      {% include "shop/_field.html" with f=form.static_image %}
-      {% include "shop/_field.html" with f=form.position %}
-      {% include "shop/_field.html" with f=form.is_active %}
-    </div>
-    <button class="btn red">Créer le produit</button>
-    <p class="small muted" style="margin-bottom:0">Le stock se gère depuis <a href="{% url 'shop:stock' %}">Stock</a>. Pour une photo personnalisée, utilisez l'<a href="{% url 'admin:shop_product_changelist' %}">administration</a>.</p>
-  </form>
+<div class="g-grid" style="margin-top:1.25rem">
+  <div class="card">
+    <h2 style="font-size:1.15rem">Ajouter un produit</h2>
+    <form method="post" enctype="multipart/form-data" novalidate>
+      {% csrf_token %}
+      <input type="hidden" name="action" value="create">
+      {% if form.non_field_errors %}<div class="alert" style="margin-bottom:1rem">{{ form.non_field_errors|join:" " }}</div>{% endif %}
+      <div class="form-grid">
+        {% include "shop/_field.html" with f=form.name %}
+        {% include "shop/_field.html" with f=form.unit_label %}
+        {% include "shop/_field.html" with f=form.weight_kg %}
+        {% include "shop/_field.html" with f=form.price %}
+        {% include "shop/_field.html" with f=form.pro_price %}
+        {% include "shop/_field.html" with f=form.cost_price %}
+        {% include "shop/_field.html" with f=form.image full=True %}
+        {% include "shop/_field.html" with f=form.position %}
+        {% include "shop/_field.html" with f=form.is_active %}
+      </div>
+      <button class="btn red">Créer le produit</button>
+      <p class="small muted" style="margin-bottom:0">Le stock se gère depuis <a href="{% url 'shop:stock' %}">Stock</a>.</p>
+    </form>
+  </div>
+
+  <div class="card">
+    <h2 style="font-size:1.15rem">Changer la photo d'un produit</h2>
+    <p class="small muted">Envoyez une vraie photo nette (JPG/PNG) pour remplacer l'image par défaut. C'est ce qui rend la boutique professionnelle.</p>
+    <form method="post" enctype="multipart/form-data" novalidate>
+      {% csrf_token %}
+      <input type="hidden" name="action" value="photo">
+      <div class="field">
+        <label for="photo-prod">Produit</label>
+        <select id="photo-prod" name="product">
+          {% for p in products %}<option value="{{ p.pk }}">{{ p.name }} — {{ p.unit_label }}</option>{% endfor %}
+        </select>
+      </div>
+      <div class="field">
+        <label for="photo-file">Photo</label>
+        <input id="photo-file" type="file" name="image" accept="image/*" capture="environment">
+      </div>
+      <button class="btn">Mettre la photo</button>
+    </form>
+  </div>
 </div>
 {% endblock %}

@@ -4,8 +4,8 @@ from django.contrib.auth.password_validation import validate_password
 from django.utils import timezone
 from django.utils.text import slugify
 
-from .models import (Customer, Driver, Expense, Order, Product, RentalRequest,
-                     StockMovement, Zone, normalize_phone)
+from .models import (Customer, Driver, Expense, Order, Product, PromoVideo,
+                     RentalRequest, StockMovement, Zone, normalize_phone)
 
 
 def clean_bf_phone(value):
@@ -226,15 +226,34 @@ class ExpenseForm(forms.ModelForm):
             self.fields["date"].initial = timezone.localdate()
 
 
+class PromoVideoForm(forms.ModelForm):
+    class Meta:
+        model = PromoVideo
+        fields = ["title", "youtube_url", "video", "poster", "is_active", "position"]
+        widgets = {
+            "youtube_url": forms.URLInput(attrs={"placeholder": "https://youtu.be/… ou lien Vimeo"}),
+            "title": forms.TextInput(attrs={"placeholder": "ex. Spot ODSON ICE"}),
+        }
+
+    def clean(self):
+        data = super().clean()
+        if not data.get("youtube_url") and not data.get("video"):
+            raise forms.ValidationError("Indiquez un lien vidéo OU envoyez un fichier vidéo.")
+        return data
+
+
 class ProductForm(forms.ModelForm):
     """Création / édition d'un produit par le gérant (sans passer par /admin/)."""
     class Meta:
         model = Product
         fields = ["name", "unit_label", "weight_kg", "price", "pro_price",
-                  "cost_price", "static_image", "is_active", "position"]
+                  "cost_price", "image", "static_image", "is_active", "position"]
         widgets = {
             "unit_label": forms.TextInput(attrs={"placeholder": "ex. paquet de 2 kg"}),
             "static_image": forms.TextInput(attrs={"placeholder": "img/glacons.jpg (facultatif)"}),
+        }
+        help_texts = {
+            "image": "Envoyez une vraie photo nette du produit (JPG/PNG). Remplace l'image par défaut.",
         }
 
     def save(self, commit=True):

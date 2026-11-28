@@ -260,6 +260,35 @@ body.gestion { background: #f2f6fc; }
 .install-btn { background: var(--gold); color: #3a2c00; border: 0; }
 .install-btn:hover { background: #e6a300; }
 
+/* ---------- Bannière d'installation (proposée à l'ouverture) ---------- */
+.install-banner {
+  position: fixed; left: 12px; right: 12px; bottom: 12px; z-index: 60;
+  max-width: 460px; margin-inline: auto; background: #fff; border: 1px solid var(--line);
+  border-radius: 16px; box-shadow: var(--shadow); display: flex; align-items: center;
+  gap: .7rem; padding: .6rem .7rem; animation: ib-up .35s ease;
+}
+@keyframes ib-up { from { transform: translateY(120%); opacity: 0; } to { transform: none; opacity: 1; } }
+.install-banner img { width: 44px; height: 44px; border-radius: 10px; flex: none; }
+.install-banner .ib-text { flex: 1; display: flex; flex-direction: column; line-height: 1.25; min-width: 0; }
+.install-banner .ib-text strong { font-size: .95rem; color: var(--navy); }
+.install-banner .ib-text span { font-size: .78rem; color: var(--muted); }
+.install-banner .btn { flex: none; }
+.ib-close { background: none; border: 0; font-size: 1.5rem; line-height: 1; color: var(--muted); cursor: pointer; padding: 0 .3rem; }
+.ios-hint {
+  position: fixed; left: 12px; right: 12px; bottom: 12px; z-index: 60; max-width: 460px;
+  margin-inline: auto; background: var(--navy); color: #fff; border-radius: 16px;
+  padding: .85rem 2.2rem .85rem 1rem; font-size: .9rem; box-shadow: var(--shadow);
+}
+.ios-hint .ib-close { position: absolute; top: .4rem; right: .5rem; color: #cdd; }
+body.install-open .wa-float { display: none; }
+
+/* ---------- Vidéos publicitaires ---------- */
+.video-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 1.25rem; margin-top: 1rem; }
+.video-card { margin: 0; }
+.video-embed { position: relative; aspect-ratio: 16 / 9; border-radius: var(--radius); overflow: hidden; background: #000; box-shadow: var(--shadow); }
+.video-embed iframe, .video-embed video { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; display: block; }
+.video-card figcaption { margin-top: .5rem; font-weight: 600; color: var(--navy); }
+
 /* ---------- Disponibilité produit ---------- */
 .avail { display: inline-block; font-size: .8rem; font-weight: 600; margin-top: .1rem; }
 .avail.ok { color: var(--green); }

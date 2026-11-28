@@ -28,6 +28,10 @@ SECRET_KEY = env("DJANGO_SECRET_KEY", "dev-only-change-me-odson-ice")
 DEBUG = env_bool("DJANGO_DEBUG", False)
 ALLOWED_HOSTS = env_list("DJANGO_ALLOWED_HOSTS", "localhost,127.0.0.1")
 CSRF_TRUSTED_ORIGINS = env_list("DJANGO_CSRF_TRUSTED_ORIGINS", "")
+# En développement, on autorise tous les hôtes pour pouvoir ouvrir le site
+# depuis un téléphone sur le même WiFi (http://IP-du-PC:8000). Jamais en prod.
+if DEBUG:
+    ALLOWED_HOSTS = ["*"]
 
 INSTALLED_APPS = [
     "django.contrib.admin",
