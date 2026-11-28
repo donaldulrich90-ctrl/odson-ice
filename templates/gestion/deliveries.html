@@ -1,0 +1,36 @@
+{% extends "gestion/base.html" %}{% load odson %}
+{% block title %}Livraisons — {{ odson.NAME }}{% endblock %}
+{% block gestion %}
+<div class="g-head">
+  <h1>Feuille de route</h1>
+  <form method="get" class="actions no-print"><input type="date" name="date" value="{{ date }}" style="width:auto"><button class="btn sm">Afficher</button><button type="button" class="btn ghost sm" onclick="window.print()">🖨️ Imprimer</button></form>
+</div>
+<p class="muted">Commandes confirmées ou en livraison prévues le {{ date }}. Assignez les livreurs depuis chaque commande.</p>
+{% for driver, orders in groups.items %}
+  <div class="card" style="padding:0;margin-bottom:1rem">
+    <h2 style="font-size:1.15rem;padding:1rem 1.1rem 0">🚚 {{ driver }} — {{ orders|length }} livraison{{ orders|length|pluralize }}</h2>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Réf.</th><th>Client</th><th>Adresse</th><th>Contenu</th><th class="num">À encaisser</th><th class="no-print"></th></tr></thead>
+        <tbody>
+        {% for o in orders %}
+          <tr>
+            <td><a href="{% url 'shop:order_manage' o.reference %}">{{ o.reference }}</a><br><span class="small muted">{{ o.get_delivery_slot_display }}</span></td>
+            <td>{{ o.customer_name }}<br><a href="tel:{{ o.phone }}">{{ o.phone|phone_fmt }}</a></td>
+            <td>{{ o.zone }}<br><span class="small">{{ o.address }}</span></td>
+            <td class="small">{% for i in o.items.all %}{{ i.quantity }} × {{ i.product_name }}<br>{% endfor %}</td>
+            <td class="num">{% if o.payment_status == "paid" %}<span class="badge paid">Payée</span>{% elif o.payment_method == "credit" %}<span class="badge">Crédit</span>{% else %}<strong>{{ o.total|fcfa }}</strong>{% endif %}</td>
+            <td class="no-print"><div class="actions">
+              {% if o.status == "confirmed" %}{% include "gestion/_quick.html" with action="delivering" label="Partie" cls="" %}{% endif %}
+              {% include "gestion/_quick.html" with action="delivered" label="Livrée" cls="green" %}
+            </div></td>
+          </tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+{% empty %}
+  <div class="card center muted">Aucune livraison prévue pour cette date.</div>
+{% endfor %}
+{% endblock %}

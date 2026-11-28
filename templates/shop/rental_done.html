@@ -1,0 +1,33 @@
+{% extends "base.html" %}{% load odson %}
+{% block title %}Demande {{ req.reference }} — {{ odson.NAME }}{% endblock %}
+{% block content %}
+<section class="block">
+  <div class="wrap" style="max-width:720px">
+    <div class="center" style="margin-bottom:1.25rem">
+      <p style="font-size:3rem;margin:0">✅</p>
+      <h1>Merci {{ req.customer_name }} !</h1>
+      <p class="muted">Votre demande de location est bien enregistrée. Notre équipe vous rappelle pour organiser la remise du matériel et la caution.</p>
+    </div>
+    <div class="card stack">
+      <div style="display:flex;justify-content:space-between;gap:1rem;flex-wrap:wrap;align-items:center">
+        <div><span class="muted small">Référence</span><div class="display" style="font-size:1.6rem;font-weight:800">{{ req.reference }}</div></div>
+        <span class="badge pending">{{ req.get_status_display }}</span>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <tbody>
+            <tr><td>Matériel</td><td class="num">{{ req.equipment.name }}</td></tr>
+            <tr><td>Location</td><td class="num">{{ req.equipment.rental_price|fcfa }} / {{ req.equipment.period_word }}</td></tr>
+            <tr><td>Caution</td><td class="num">{{ req.equipment.deposit|fcfa }}</td></tr>
+            <tr><td>Début souhaité</td><td class="num">{{ req.start_date|date:"l j F Y" }}</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div style="display:flex;gap:.5rem;flex-wrap:wrap" class="no-print">
+        <a class="btn green" target="_blank" rel="noopener" href="{% wa_link odson.WHATSAPP 'Bonjour ODSON ICE, ma demande de location '|add:req.reference|add:' est enregistrée. Merci de me recontacter.' %}">💬 Nous écrire sur WhatsApp</a>
+        <a class="btn ghost" href="{% url 'shop:rentals' %}">Retour aux offres</a>
+      </div>
+    </div>
+  </div>
+</section>
+{% endblock %}

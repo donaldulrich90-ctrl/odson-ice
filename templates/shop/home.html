@@ -1,0 +1,154 @@
+{% extends "base.html" %}{% load static odson %}
+{% block content %}
+<section class="hero">
+  <div class="wrap">
+    <div>
+      {% if promo_active %}<span class="ribbon">🔥 Promo : {{ odson.PRICE_PER_KG }} FCFA/kg jusqu'au {{ promo_end_date|date:"j N" }}</span>{% else %}<span class="ribbon">📣 Production et vente lancées</span>{% endif %}
+      <h1>La fraîcheur qui fait la <span class="script">Différence !</span></h1>
+      <p class="lead">Des glaçons de qualité supérieure, fabriqués avec de l'eau filtrée et traitée aux UV, conditionnés dans les meilleures conditions d'hygiène — livrés chez vous ou sur votre site.</p>
+      <div class="cta">
+        <a class="btn red" href="#produits">Commander maintenant</a>
+        <a class="btn ghost" href="{% url 'shop:pro_signup' %}">Je suis un professionnel</a>
+      </div>
+    </div>
+    <img class="logo-big" src="{% static 'img/logo.png' %}" alt="Logo {{ odson.NAME }}">
+  </div>
+</section>
+
+<section class="block" id="produits">
+  <div class="wrap">
+    <h2>Nos glaçons</h2>
+    {% if customer and customer.is_approved_pro %}
+      <p class="alert blue">Compte pro validé : vos <strong>tarifs de gros</strong> sont appliqués.</p>
+    {% elif customer and customer.pro_status == "pending" %}
+      <p class="alert">Votre compte pro est en cours de validation. Les prix publics s'appliquent en attendant.</p>
+    {% else %}
+      <p class="muted">Choisissez votre format, ajoutez au panier, et on vous livre.</p>
+    {% endif %}
+    {% if user.is_staff and has_examples %}
+      <p class="alert">⚠️ Visible par l'équipe uniquement : des produits d'<strong>exemple</strong> sont en ligne. Mettez les vrais formats et prix dans <a href="{% url 'admin:shop_product_changelist' %}">l'administration</a>.</p>
+    {% endif %}
+
+    <div class="grid-products" style="margin-top:1.25rem">
+      {% for p in products %}
+      <article class="product">
+        <div class="ph" style="position:relative">
+          {% if p.image %}<img src="{{ p.image.url }}" alt="{{ p.name }} {{ p.unit_label }}" loading="lazy">
+          {% elif p.static_image %}<img src="{% static p.static_image %}" alt="{{ p.name }} {{ p.unit_label }}" loading="lazy">
+          {% else %}<span style="font-size:3rem">🧊</span>{% endif %}
+        </div>
+        <div class="body">
+          <h3>{{ p.name }}</h3>
+          <span class="unit">{{ p.unit_label }}</span>
+          {% if p.description %}<p class="small muted" style="margin:.2rem 0">{{ p.description }}</p>{% endif %}
+          <div class="price">{{ p.display_price|fcfa }}{% if p.display_price != p.price %}<s>{{ p.price|fcfa }}</s>{% endif %}</div>
+          <form method="post" action="{% url 'shop:cart_add' p.pk %}">
+            {% csrf_token %}
+            <input type="hidden" name="next" value="{% url 'shop:home' %}#produits">
+            <div class="qty">
+              <button type="button" data-step="-1" aria-label="Moins">−</button>
+              <input type="number" name="quantity" value="1" min="1" max="500" aria-label="Quantité">
+              <button type="button" data-step="1" aria-label="Plus">+</button>
+            </div>
+            <button class="btn red">Ajouter</button>
+          </form>
+        </div>
+      </article>
+      {% empty %}
+      <p class="card">Le catalogue arrive très bientôt. Appelez-nous au {{ odson.PHONES.0 }}.</p>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+
+<section class="block" style="background:#fff;border-block:1px solid var(--line)">
+  <div class="wrap">
+    <h2 class="center" style="margin-bottom:1.5rem">Notre engagement</h2>
+    <div class="features">
+      <div class="feature"><div class="ico">💧</div><div><h3>Hygiène garantie</h3><p>Production respectant les normes sanitaires.</p></div></div>
+      <div class="feature"><div class="ico">🛡️</div><div><h3>Qualité supérieure</h3><p>Eau filtrée et processus contrôlés pour une fraîcheur optimale.</p></div></div>
+      <div class="feature"><div class="ico">🚚</div><div><h3>Livraison rapide</h3><p>Service fiable et ponctuel, à domicile ou sur site.</p></div></div>
+      <div class="feature"><div class="ico">🤝</div><div><h3>Satisfaction client</h3><p>Votre satisfaction est notre priorité.</p></div></div>
+    </div>
+  </div>
+</section>
+
+{% if zones %}
+<section class="block">
+  <div class="wrap">
+    <h2>Zones & frais de livraison</h2>
+    <p class="muted">Livraison offerte dès <strong>{{ odson.FREE_DELIVERY_KG }} kg</strong> commandés. En dessous : {{ odson.DELIVERY_RATE_PER_KM }} FCFA/km depuis notre siège.</p>
+    <div class="table-wrap card flat" style="padding:0">
+      <table>
+        <thead><tr><th>Zone</th><th class="num">Distance</th><th class="num">Frais (sous {{ odson.FREE_DELIVERY_KG }} kg)</th></tr></thead>
+        <tbody>{% for z in zones %}<tr><td>{{ z.name }}</td><td class="num">{% if z.distance_km %}≈ {{ z.distance_km|floatformat:"-1" }} km{% else %}à confirmer{% endif %}</td><td class="num">{% if z.delivery_fee %}{{ z.delivery_fee|fcfa }}{% else %}à confirmer{% endif %}</td></tr>{% endfor %}</tbody>
+      </table>
+    </div>
+  </div>
+</section>
+{% endif %}
+
+<section class="block" style="background:#fff;border-block:1px solid var(--line)">
+  <div class="wrap">
+    <div class="locate">
+      <div class="infos">
+        <h2>Horaires de livraison</h2>
+        {% if delivery_hint %}<p class="alert blue">🕑 {{ delivery_hint }}</p>{% endif %}
+        <ul class="hours">
+          {% for c in odson.ORDER_CUTOFFS %}
+          <li><span class="when">Avant {{ c.before|cut:":"|slice:":2" }}h{{ c.before|slice:"3:" }}</span><span>livré avant {{ c.delivered|cut:":"|slice:":2" }}h{{ c.delivered|slice:"3:" }}</span></li>
+          {% endfor %}
+        </ul>
+        <h2 style="margin-top:1.5rem">Où nous trouver</h2>
+        <p>📍 {{ odson.ADDRESS }}</p>
+        {% if odson.MAPS_URL %}<a class="btn" href="{{ odson.MAPS_URL }}" target="_blank" rel="noopener">🗺️ Voir l'itinéraire</a>{% endif %}
+      </div>
+      {% if odson.HQ_LAT and odson.HQ_LNG %}
+      <iframe class="map" title="Localisation {{ odson.NAME }}" loading="lazy" referrerpolicy="no-referrer-when-downgrade"
+        src="https://www.openstreetmap.org/export/embed.html?bbox={{ odson.HQ_LNG }}%2C{{ odson.HQ_LAT }}%2C{{ odson.HQ_LNG }}%2C{{ odson.HQ_LAT }}&layer=mapnik&marker={{ odson.HQ_LAT }}%2C{{ odson.HQ_LNG }}"></iframe>
+      {% else %}
+      <div class="card flat" style="display:grid;place-items:center;text-align:center;min-height:240px">
+        <div>
+          <p style="font-size:2.5rem;margin:0">📍</p>
+          <p class="muted">Cliquez sur « Voir l'itinéraire » pour nous localiser sur Google Maps.</p>
+        </div>
+      </div>
+      {% endif %}
+    </div>
+  </div>
+</section>
+
+<section class="band" style="background:linear-gradient(135deg,var(--blue),var(--navy))">
+  <div class="wrap">
+    <div>
+      <h2>Besoin d'un congélateur ou d'une glacière ?</h2>
+      <p style="margin:0;color:#c9d7f2">Louez votre matériel : congélateur 170 L au mois, glacière à la journée. Caution remboursable.</p>
+    </div>
+    <a class="btn red" href="{% url 'shop:rentals' %}">Voir la location</a>
+  </div>
+</section>
+
+<section class="band">
+  <div class="wrap">
+    <div>
+      <h2>Maquis, bars, restaurants, événements ?</h2>
+      <p style="margin:0;color:#c9d7f2">Ouvrez un compte pro : tarifs de gros, commande en 1 clic, paiement à crédit selon accord.</p>
+    </div>
+    <a class="btn red" href="{% url 'shop:pro_signup' %}">Ouvrir un compte pro</a>
+  </div>
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script>
+document.querySelectorAll('.qty').forEach(function (box) {
+  var input = box.querySelector('input');
+  box.querySelectorAll('button[data-step]').forEach(function (b) {
+    b.addEventListener('click', function () {
+      var v = (parseInt(input.value, 10) || 1) + parseInt(b.dataset.step, 10);
+      input.value = Math.max(parseInt(input.min || '0', 10), Math.min(500, v));
+    });
+  });
+});
+</script>
+{% endblock %}

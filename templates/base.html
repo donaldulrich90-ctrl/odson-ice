@@ -1,0 +1,89 @@
+{% load static odson %}<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}{{ odson.NAME }} — {{ odson.SLOGAN }}{% endblock %}</title>
+  <meta name="description" content="{{ odson.NAME }} : glaçons à l'eau filtrée et traitée aux UV, en sachets et en sacs, livrés à domicile ou sur site. Commandez en ligne.">
+  <meta name="theme-color" content="#0a2d6e">
+  <link rel="icon" href="{% static 'img/logo.png' %}">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&family=Pacifico&family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{% static 'css/style.css' %}">
+  {% block head %}{% endblock %}
+</head>
+<body class="{% block body_class %}{% endblock %}">
+{% block shell %}
+  <div class="topbar">
+    <div class="wrap">
+      <span>❄️ Livraison rapide à domicile ou sur site</span>
+      <span>📞 {% for p in odson.PHONES %}<a href="tel:{{ p|cut:' ' }}">{{ p }}</a>{% if not forloop.last %} · {% endif %}{% endfor %}</span>
+    </div>
+  </div>
+  {% if promo_active %}
+  <div class="promo-bar">
+    🔥 Promo jusqu'au {{ promo_end_date|date:"j F Y" }} : <b>{{ odson.PRICE_PER_KG }} FCFA/kg</b> · paquet de 2 kg à 400 FCFA · livraison offerte dès {{ odson.FREE_DELIVERY_KG }} kg
+  </div>
+  {% endif %}
+  <header class="site">
+    <div class="wrap">
+      <a class="brand" href="{% url 'shop:home' %}">
+        <img src="{% static 'img/logo.png' %}" alt="{{ odson.NAME }}">
+        <span>{{ odson.NAME }}</span>
+      </a>
+      <nav class="main">
+        <a class="hide-sm" href="{% url 'shop:home' %}#produits">Produits</a>
+        <a class="hide-sm" href="{% url 'shop:rentals' %}">Location</a>
+        <a class="hide-sm" href="{% url 'shop:track' %}">Suivre ma commande</a>
+        {% if user.is_authenticated %}
+          {% if user.is_staff %}<a href="{% url 'shop:dashboard' %}">Gestion</a>{% else %}<a href="{% url 'shop:pro_space' %}">Mon espace</a>{% endif %}
+          <form method="post" action="{% url 'shop:logout' %}" class="hide-sm" style="display:inline">{% csrf_token %}<button class="linkish">Déconnexion</button></form>
+        {% else %}
+          <a href="{% url 'shop:pro_signup' %}" class="hide-sm">Espace pro</a>
+        {% endif %}
+        <a class="cart-pill" href="{% url 'shop:cart' %}">🛒 Panier <b>{{ cart_count }}</b></a>
+      </nav>
+    </div>
+  </header>
+
+  {% if messages %}
+    <ul class="messages wrap">{% for m in messages %}<li class="{{ m.tags }}">{{ m }}</li>{% endfor %}</ul>
+  {% endif %}
+
+  <main>{% block content %}{% endblock %}</main>
+
+  <footer class="site">
+    <div class="wrap">
+      <div>
+        <h4>{{ odson.NAME }}</h4>
+        <p>Votre partenaire fraîcheur au quotidien. Glaçons à l'eau filtrée et traitée aux UV, conditionnés dans les meilleures conditions d'hygiène.</p>
+        <p style="margin:.4rem 0">📍 {{ odson.ADDRESS }}</p>
+        {% if odson.MAPS_URL %}<a href="{{ odson.MAPS_URL }}" target="_blank" rel="noopener">🗺️ Voir l'itinéraire</a>{% endif %}
+      </div>
+      <div>
+        <h4>Commandez</h4>
+        <ul>
+          {% for p in odson.PHONES %}<li><a href="tel:{{ p|cut:' ' }}">📞 {{ p }}</a></li>{% endfor %}
+          <li><a href="{% wa_link odson.WHATSAPP 'Bonjour ODSON ICE, je souhaite commander des glaçons.' %}" target="_blank" rel="noopener">💬 WhatsApp</a></li>
+        </ul>
+      </div>
+      <div>
+        <h4>Liens</h4>
+        <ul>
+          <li><a href="{% url 'shop:track' %}">Suivre ma commande</a></li>
+          <li><a href="{% url 'shop:pro_signup' %}">Compte professionnel</a></li>
+          <li><a href="{% url 'shop:login' %}">Connexion</a></li>
+        </ul>
+      </div>
+    </div>
+    <div class="copy">© {% now "Y" %} {{ odson.NAME }} — Fraîcheur · Qualité · Confiance</div>
+  </footer>
+
+  <a class="wa-float" href="{% wa_link odson.WHATSAPP 'Bonjour ODSON ICE, je souhaite commander des glaçons.' %}" target="_blank" rel="noopener" aria-label="Commander sur WhatsApp">
+    <svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 3C9 3 3.3 8.6 3.3 15.6c0 2.2.6 4.4 1.7 6.3L3 29l7.3-1.9c1.8 1 3.8 1.5 5.8 1.5 7 0 12.7-5.6 12.7-12.6S23 3 16 3zm0 23.1c-1.9 0-3.7-.5-5.3-1.4l-.4-.2-4.3 1.1 1.2-4.2-.3-.4c-1-1.7-1.6-3.6-1.6-5.5C5.3 9.8 10.1 5.1 16 5.1s10.7 4.7 10.7 10.5S21.9 26.1 16 26.1zm5.9-7.8c-.3-.2-1.9-.9-2.2-1s-.5-.2-.7.2-.8 1-1 1.2-.4.2-.7.1c-.3-.2-1.4-.5-2.6-1.6-1-.9-1.6-1.9-1.8-2.2s0-.5.1-.6l.5-.6c.2-.2.2-.4.3-.6.1-.2 0-.4 0-.6l-1-2.4c-.3-.6-.5-.5-.7-.5h-.6c-.2 0-.6.1-.9.4-.3.3-1.2 1.1-1.2 2.8s1.2 3.2 1.4 3.5c.2.2 2.4 3.6 5.8 5 .8.3 1.4.5 1.9.7.8.3 1.6.2 2.2.1.7-.1 1.9-.8 2.2-1.5.3-.7.3-1.4.2-1.5-.1-.2-.3-.3-.6-.4z"/></svg>
+  </a>
+{% endblock %}
+{% block scripts %}{% endblock %}
+</body>
+</html>

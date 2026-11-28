@@ -1,0 +1,53 @@
+{% extends "base.html" %}{% load odson %}
+{% block title %}Mon espace — {{ odson.NAME }}{% endblock %}
+{% block content %}
+<section class="block">
+  <div class="wrap">
+    <div style="display:flex;justify-content:space-between;gap:1rem;flex-wrap:wrap;align-items:center">
+      <div>
+        <h1 style="margin:0">{{ customer.business_name|default:customer.name }}</h1>
+        <span class="muted">{{ customer.name }} · {{ customer.phone|phone_fmt }}</span>
+      </div>
+      <a class="btn red" href="{% url 'shop:home' %}#produits">Nouvelle commande</a>
+    </div>
+
+    {% if customer.pro_status == "pending" %}
+      <p class="alert" style="margin-top:1rem">⏳ Votre compte pro est en attente de validation. Vous pouvez déjà commander au prix public.</p>
+    {% elif customer.pro_status == "rejected" %}
+      <p class="alert" style="margin-top:1rem">Votre demande de compte pro n'a pas été acceptée. Contactez-nous au {{ odson.PHONES.0 }}.</p>
+    {% endif %}
+
+    {% if customer.is_approved_pro %}
+    <div class="kpis" style="margin-top:1.25rem">
+      <div class="kpi"><div class="label">Statut</div><div class="value" style="font-size:1.3rem">Pro validé ✅</div></div>
+      <div class="kpi"><div class="label">Plafond de crédit</div><div class="value">{{ customer.credit_limit|fcfa }}</div></div>
+      <div class="kpi{% if outstanding %} alert-kpi{% endif %}"><div class="label">Reste à payer</div><div class="value">{{ outstanding|fcfa }}</div></div>
+      <div class="kpi"><div class="label">Crédit disponible</div><div class="value">{{ available|fcfa }}</div></div>
+    </div>
+    {% endif %}
+
+    <h2 style="margin-top:1.5rem">Mes commandes</h2>
+    <div class="card" style="padding:0">
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Référence</th><th>Date</th><th>Statut</th><th>Paiement</th><th class="num">Total</th><th></th></tr></thead>
+          <tbody>
+          {% for o in orders %}
+            <tr>
+              <td><a href="{% url 'shop:order_detail' o.reference %}">{{ o.reference }}</a></td>
+              <td>{{ o.created_at|date:"d/m/Y" }}</td>
+              <td><span class="badge {{ o.status }}">{{ o.get_status_display }}</span></td>
+              <td><span class="badge {{ o.payment_status }}">{{ o.get_payment_status_display }}</span><br><span class="small muted">{{ o.get_payment_method_display }}</span></td>
+              <td class="num">{{ o.total|fcfa }}</td>
+              <td><a class="btn ghost sm" href="{% url 'shop:invoice' o.reference %}">Facture</a></td>
+            </tr>
+          {% empty %}
+            <tr><td colspan="6" class="center muted">Aucune commande pour le moment.</td></tr>
+          {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</section>
+{% endblock %}

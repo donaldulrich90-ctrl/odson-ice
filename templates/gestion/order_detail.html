@@ -1,0 +1,49 @@
+{% extends "gestion/base.html" %}{% load odson %}
+{% block title %}{{ order.reference }} — Gestion{% endblock %}
+{% block gestion %}
+<div class="g-head">
+  <h1>Commande {{ order.reference }}</h1>
+  <div class="actions">
+    <a class="btn ghost sm" href="{% url 'shop:invoice' order.reference %}">🧾 Facture</a>
+    <a class="btn green sm" target="_blank" rel="noopener" href="{% wa_link order.phone 'Bonjour '|add:order.customer_name|add:', ODSON ICE : votre commande '|add:order.reference|add:' est '|add:order.get_status_display|add:'.' %}">💬 WhatsApp client</a>
+    <a class="btn ghost sm" href="{% url 'admin:shop_order_change' order.pk %}">Admin</a>
+  </div>
+</div>
+<div class="g-grid">
+  <div class="card stack">
+    <div><span class="badge {{ order.status }}">{{ order.get_status_display }}</span> <span class="badge {{ order.payment_status }}">{{ order.get_payment_status_display }}</span></div>
+    <table>
+      <tbody>
+        {% for item in order.items.all %}<tr><td>{{ item.quantity }} × {{ item.product_name }}</td><td class="num">{{ item.unit_price|fcfa }}</td><td class="num">{{ item.line_total|fcfa }}</td></tr>{% endfor %}
+        <tr><td colspan="2">Livraison ({{ order.zone }})</td><td class="num">{{ order.delivery_fee|fcfa }}</td></tr>
+      </tbody>
+      <tfoot><tr><td colspan="2">Total</td><td class="num">{{ order.total|fcfa }}</td></tr></tfoot>
+    </table>
+    <div class="form-grid small">
+      <div><strong>Client</strong><br>{{ order.customer_name }}{% if order.customer.business_name %} — {{ order.customer.business_name }}{% endif %}<br><a href="tel:{{ order.phone }}">{{ order.phone|phone_fmt }}</a>{% if order.customer.is_approved_pro %} <span class="badge">PRO</span>{% endif %}</div>
+      <div><strong>Livraison</strong><br>{{ order.delivery_date|date:"l j F" }} · {{ order.get_delivery_slot_display }}<br>{{ order.address }}, {{ order.zone }}</div>
+      <div><strong>Paiement</strong><br>{{ order.get_payment_method_display }}{% if order.momo_reference %}<br>Réf. : <code>{{ order.momo_reference }}</code>{% endif %}{% if order.paid_at %}<br>Payée le {{ order.paid_at|date:"d/m H:i" }}{% endif %}</div>
+      <div><strong>Passée le</strong><br>{{ order.created_at|date:"d/m/Y H:i" }}{% if order.delivered_at %}<br>Livrée le {{ order.delivered_at|date:"d/m H:i" }}{% endif %}</div>
+    </div>
+    {% if order.note %}<div class="alert blue"><strong>Note du client :</strong> {{ order.note }}</div>{% endif %}
+  </div>
+  <div class="stack">
+    <form method="post" class="card">
+      {% csrf_token %}
+      <h2 style="font-size:1.15rem">Traitement</h2>
+      {% include "shop/_field.html" with f=form.status %}
+      {% include "shop/_field.html" with f=form.driver %}
+      <div class="field"><label for="staff_note">Note interne</label><textarea id="staff_note" name="staff_note" rows="3">{{ order.staff_note }}</textarea></div>
+      <button class="btn block">Enregistrer</button>
+      <p class="small muted" style="margin-bottom:0">Le stock est déduit à la confirmation et remis en cas d'annulation. Une commande en espèces passe « payée » à la livraison.</p>
+    </form>
+    {% if order.payment_status != "paid" and order.status != "cancelled" %}
+    <form method="post" action="{% url 'shop:order_quick' order.reference %}" class="card">
+      {% csrf_token %}<input type="hidden" name="action" value="paid"><input type="hidden" name="next" value="{{ request.path }}">
+      <button class="btn green block">✔ Marquer comme payée</button>
+      {% if order.payment_status == "to_check" %}<p class="small muted" style="margin-bottom:0">Vérifiez la référence <code>{{ order.momo_reference }}</code> sur votre compte marchand avant de valider.</p>{% endif %}
+    </form>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,57 @@
+{% extends "gestion/base.html" %}{% load odson %}
+{% block title %}Tableau de bord — {{ odson.NAME }}{% endblock %}
+{% block gestion %}
+<div class="g-head">
+  <h1>Tableau de bord</h1>
+  <span class="muted">{{ today|date:"l j F Y" }}</span>
+</div>
+
+<div class="kpis">
+  <div class="kpi"><div class="label">Commandes du jour</div><div class="value">{{ orders_today }}</div></div>
+  <div class="kpi"><div class="label">Ventes du jour</div><div class="value">{{ revenue_today|fcfa }}</div></div>
+  <div class="kpi"><div class="label">Encaissé aujourd'hui</div><div class="value">{{ cashed_today|fcfa }}</div></div>
+  <div class="kpi{% if counts.new %} alert-kpi{% endif %}"><div class="label">À confirmer</div><div class="value">{{ counts.new|default:0 }}</div></div>
+  <div class="kpi"><div class="label">À livrer</div><div class="value">{{ to_deliver }}</div></div>
+  <div class="kpi{% if to_check %} alert-kpi{% endif %}"><div class="label">Paiements à vérifier</div><div class="value">{{ to_check }}</div></div>
+  <div class="kpi"><div class="label">Crédits pros impayés</div><div class="value">{{ unpaid_credit|fcfa }}</div></div>
+  <div class="kpi{% if new_rentals %} alert-kpi{% endif %}"><div class="label">Locations à traiter</div><div class="value">{{ new_rentals }}</div></div>
+  <div class="kpi"><div class="label">Locations en cours</div><div class="value">{{ active_rentals }}</div></div>
+</div>
+{% if new_rentals %}<p class="alert" style="margin-bottom:1rem">📦 {{ new_rentals }} demande(s) de location à traiter. <a href="{% url 'shop:rentals_manage' %}">Voir</a></p>{% endif %}
+
+<div class="g-grid">
+  <div class="card">
+    <h2 style="font-size:1.2rem">Ventes des 7 derniers jours</h2>
+    <div class="bars">
+      {% for d in days %}
+        <div class="bar{% if forloop.last %} today{% endif %}" title="{{ d.total|fcfa }}">
+          <span>{% if d.total %}{{ d.total|floatformat:0 }}{% endif %}</span>
+          <i style="height:{{ d.pct }}%"></i>
+          <span>{{ d.date|date:"D d" }}</span>
+        </div>
+      {% endfor %}
+    </div>
+    <p class="small muted" style="margin-bottom:0">Montants en FCFA, commandes annulées exclues.</p>
+  </div>
+  <div class="card">
+    <h2 style="font-size:1.2rem">Top produits (7 jours)</h2>
+    {% for t in top_products %}
+      <div class="summary-line"><span>{{ t.product__name }} <span class="muted small">{{ t.product__unit_label }}</span></span><strong>{{ t.qty }}</strong></div>
+    {% empty %}<p class="muted">Pas encore de ventes.</p>{% endfor %}
+    {% if low_stock %}
+      <h2 style="font-size:1.2rem;margin-top:1rem">⚠️ Stock bas</h2>
+      {% for p in low_stock %}<div class="summary-line"><span>{{ p.name }} <span class="muted small">{{ p.unit_label }}</span></span><strong style="color:var(--red)">{{ p.stock }}</strong></div>{% endfor %}
+      <a class="btn sm ghost" href="{% url 'shop:stock' %}">Enregistrer une production</a>
+    {% endif %}
+    {% if pending_pros %}<p class="alert" style="margin-top:1rem">{{ pending_pros }} demande(s) de compte pro à valider. <a href="{% url 'shop:pros' %}">Voir</a></p>{% endif %}
+  </div>
+</div>
+
+<div class="card" style="margin-top:1rem;padding:0">
+  <div style="padding:1rem 1.1rem .25rem;display:flex;justify-content:space-between;align-items:center">
+    <h2 style="font-size:1.2rem;margin:0">Nouvelles commandes à confirmer</h2>
+    <a href="{% url 'shop:orders' %}?status=new">Tout voir →</a>
+  </div>
+  {% include "gestion/_orders_table.html" with orders=new_orders %}
+</div>
+{% endblock %}

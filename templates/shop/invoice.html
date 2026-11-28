@@ -1,0 +1,39 @@
+{% extends "base.html" %}{% load static odson %}
+{% block title %}Facture {{ order.reference }}{% endblock %}
+{% block content %}
+<section class="block">
+  <div class="wrap" style="max-width:820px">
+    <div class="no-print" style="display:flex;gap:.5rem;margin-bottom:1rem">
+      <button class="btn" onclick="window.print()">🖨️ Imprimer / PDF</button>
+      <a class="btn ghost" href="javascript:history.back()">Retour</a>
+    </div>
+    <div class="card">
+      <div style="display:flex;justify-content:space-between;gap:1rem;flex-wrap:wrap;align-items:flex-start">
+        <div style="display:flex;gap:.75rem;align-items:center">
+          <img src="{% static 'img/logo.png' %}" alt="" style="height:70px;border-radius:10px">
+          <div><strong class="display" style="font-size:1.4rem">{{ odson.NAME }}</strong><br><span class="small muted">{{ odson.PHONES|join:" · " }}</span></div>
+        </div>
+        <div style="text-align:right">
+          <div class="display" style="font-size:1.5rem;font-weight:800">{% if order.payment_status == "paid" %}FACTURE{% else %}BON DE COMMANDE{% endif %}</div>
+          N° {{ order.reference }}<br><span class="small muted">du {{ order.created_at|date:"d/m/Y" }}</span>
+        </div>
+      </div>
+      <hr style="border:0;border-top:1px solid var(--line);margin:1.25rem 0">
+      <p><strong>Client :</strong> {% if order.customer.business_name %}{{ order.customer.business_name }} — {% endif %}{{ order.customer_name }}<br>
+         Tél. {{ order.phone|phone_fmt }} · {{ order.address }}, {{ order.zone }}</p>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Désignation</th><th class="num">Qté</th><th class="num">P.U.</th><th class="num">Montant</th></tr></thead>
+          <tbody>
+            {% for item in order.items.all %}<tr><td>{{ item.product_name }}</td><td class="num">{{ item.quantity }}</td><td class="num">{{ item.unit_price|fcfa }}</td><td class="num">{{ item.line_total|fcfa }}</td></tr>{% endfor %}
+            <tr><td colspan="3">Livraison — {{ order.zone }}</td><td class="num">{{ order.delivery_fee|fcfa }}</td></tr>
+          </tbody>
+          <tfoot><tr><td colspan="3">TOTAL</td><td class="num">{{ order.total|fcfa }}</td></tr></tfoot>
+        </table>
+      </div>
+      <p class="small">Mode de paiement : {{ order.get_payment_method_display }} — <strong>{{ order.get_payment_status_display }}</strong>{% if order.paid_at %} le {{ order.paid_at|date:"d/m/Y" }}{% endif %}{% if order.momo_reference %} (réf. {{ order.momo_reference }}){% endif %}</p>
+      <p class="small muted center" style="margin-top:2rem">Merci de votre confiance — {{ odson.NAME }}, votre partenaire fraîcheur au quotidien.</p>
+    </div>
+  </div>
+</section>
+{% endblock %}

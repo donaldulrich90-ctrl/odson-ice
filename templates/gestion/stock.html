@@ -1,0 +1,46 @@
+{% extends "gestion/base.html" %}
+{% block title %}Stock — {{ odson.NAME }}{% endblock %}
+{% block gestion %}
+<div class="g-head"><h1>Stock</h1></div>
+<div class="g-grid">
+  <div class="card" style="padding:0">
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Produit</th><th class="num">En stock</th><th>En vente</th></tr></thead>
+        <tbody>
+        {% for p in products %}
+          <tr><td><strong>{{ p.name }}</strong> <span class="muted small">{{ p.unit_label }}</span>{% if p.is_example %} <span class="badge new">exemple</span>{% endif %}</td>
+              <td class="num"><strong {% if p.stock < low %}style="color:var(--red)"{% endif %}>{{ p.stock }}</strong></td>
+              <td>{% if p.is_active %}Oui{% else %}<span class="muted">Non</span>{% endif %}</td></tr>
+        {% empty %}<tr><td colspan="3" class="muted center">Aucun produit. Ajoutez-en dans l'administration.</td></tr>{% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+  <form method="post" class="card" novalidate>
+    {% csrf_token %}
+    <h2 style="font-size:1.15rem">Nouveau mouvement</h2>
+    {% include "shop/_field.html" with f=form.product %}
+    {% include "shop/_field.html" with f=form.kind %}
+    {% include "shop/_field.html" with f=form.quantity %}
+    {% include "shop/_field.html" with f=form.note %}
+    <button class="btn block">Enregistrer</button>
+    <p class="small muted" style="margin-bottom:0">Les ventes sont déduites automatiquement à la confirmation des commandes.</p>
+  </form>
+</div>
+<h2 style="font-size:1.2rem;margin-top:1.5rem">Derniers mouvements</h2>
+<div class="card" style="padding:0">
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Date</th><th>Produit</th><th>Type</th><th class="num">Qté</th><th>Par</th><th>Note</th></tr></thead>
+      <tbody>
+      {% for m in movements %}
+        <tr><td>{{ m.created_at|date:"d/m H:i" }}</td><td>{{ m.product.name }} <span class="muted small">{{ m.product.unit_label }}</span></td><td>{{ m.get_kind_display }}</td>
+            <td class="num" style="color:{% if m.quantity > 0 %}var(--green){% else %}var(--red){% endif %}">{% if m.quantity > 0 %}+{% endif %}{{ m.quantity }}</td>
+            <td>{{ m.created_by|default:"—" }}</td><td class="small">{{ m.note }}</td></tr>
+      {% empty %}<tr><td colspan="6" class="muted center">Aucun mouvement.</td></tr>{% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

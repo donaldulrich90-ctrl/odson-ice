@@ -1,0 +1,53 @@
+{% extends "base.html" %}{% load static odson %}
+{% block title %}Location de matériel — {{ odson.NAME }}{% endblock %}
+{% block content %}
+<section class="hero compact">
+  <div class="wrap">
+    <div>
+      <span class="ribbon">🧊 Gardez vos glaçons au frais plus longtemps</span>
+      <h1>Louez un <span class="script">congélateur</span> ou une glacière</h1>
+      <p class="lead">Pour les maquis, bars, restaurants, boutiques et événements : conservez votre stock de glaçons sur place, sans gros investissement.</p>
+      <div class="cta">
+        <a class="btn red" href="#materiel">Voir les offres</a>
+        <a class="btn ghost" href="{% url 'shop:home' %}#produits">Commander des glaçons</a>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="block" id="materiel">
+  <div class="wrap">
+    {% if not has_any %}
+      <p class="card">Nos offres de location arrivent très bientôt. Appelez-nous au {{ odson.PHONES.0 }}.</p>
+    {% endif %}
+
+    {% if freezers %}
+    <h2>❄️ Congélateurs</h2>
+    <p class="muted">Idéal pour un stock permanent de glaçons dans votre établissement.</p>
+    <div class="rental-grid">
+      {% for e in freezers %}{% include "shop/_rental_card.html" with e=e %}{% endfor %}
+    </div>
+    {% endif %}
+
+    {% if coolers %}
+    <h2 style="margin-top:2rem">🧊 Glacières</h2>
+    <p class="muted">Parfaites pour un événement, une journée, une sortie : on vous dépanne au jour le jour.</p>
+    <div class="rental-grid">
+      {% for e in coolers %}{% include "shop/_rental_card.html" with e=e %}{% endfor %}
+    </div>
+    {% endif %}
+  </div>
+</section>
+
+<section class="block" style="background:#fff;border-block:1px solid var(--line)">
+  <div class="wrap">
+    <h2 class="center">Comment ça marche</h2>
+    <div class="features">
+      <div class="feature"><div class="ico">📝</div><div><h3>1. Vous demandez</h3><p>Remplissez le formulaire ou appelez-nous. C'est sans engagement.</p></div></div>
+      <div class="feature"><div class="ico">🤝</div><div><h3>2. On vous remet le matériel</h3><p>Après versement de la caution, nous livrons et installons.</p></div></div>
+      <div class="feature"><div class="ico">💵</div><div><h3>3. Vous payez la location</h3><p>Au mois pour les congélateurs, au jour pour les glacières.</p></div></div>
+      <div class="feature"><div class="ico">↩️</div><div><h3>4. Caution rendue</h3><p>À la restitution du matériel en bon état, votre caution vous est rendue.</p></div></div>
+    </div>
+  </div>
+</section>
+{% endblock %}

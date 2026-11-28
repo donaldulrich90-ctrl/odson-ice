@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% block title %}Connexion — {{ odson.NAME }}{% endblock %}
+{% block content %}
+<section class="block">
+  <div class="wrap" style="max-width:460px">
+    <form method="post" class="card" novalidate>
+      {% csrf_token %}
+      <h1 style="font-size:1.8rem">Connexion</h1>
+      {% if form.non_field_errors %}<div class="alert" style="margin-bottom:1rem">{{ form.non_field_errors|join:" " }}</div>{% endif %}
+      {% include "shop/_field.html" with f=form.phone %}
+      {% include "shop/_field.html" with f=form.password %}
+      <button class="btn block">Se connecter</button>
+      <p class="small center">Pas encore de compte pro ? <a href="{% url 'shop:pro_signup' %}">Créer un compte</a></p>
+    </form>
+  </div>
+</section>
+{% endblock %}

@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% block title %}Compte professionnel — {{ odson.NAME }}{% endblock %}
+{% block content %}
+<section class="block">
+  <div class="wrap two-col">
+    <form method="post" class="card" novalidate>
+      {% csrf_token %}
+      <h1 style="font-size:1.8rem">Ouvrir un compte pro</h1>
+      <p class="muted">Pour les maquis, bars, restaurants, boutiques et organisateurs d'événements.</p>
+      {% if form.non_field_errors %}<div class="alert">{{ form.non_field_errors|join:" " }}</div>{% endif %}
+      <div class="form-grid">
+        {% include "shop/_field.html" with f=form.business_name full=True %}
+        {% include "shop/_field.html" with f=form.name %}
+        {% include "shop/_field.html" with f=form.phone %}
+        {% include "shop/_field.html" with f=form.zone %}
+        {% include "shop/_field.html" with f=form.address %}
+        {% include "shop/_field.html" with f=form.password1 %}
+        {% include "shop/_field.html" with f=form.password2 %}
+      </div>
+      <button class="btn red block">Créer mon compte</button>
+      <p class="small center">Déjà inscrit ? <a href="{% url 'shop:login' %}">Se connecter</a></p>
+    </form>
+    <div class="card flat stack">
+      <h2 style="font-size:1.3rem">Les avantages pro</h2>
+      <p>✅ <strong>Tarifs de gros</strong> appliqués automatiquement dès la validation du compte.</p>
+      <p>✅ <strong>Commande rapide</strong> : vos coordonnées sont pré-remplies.</p>
+      <p>✅ <strong>Paiement à crédit</strong> selon le plafond accordé par ODSON ICE.</p>
+      <p>✅ <strong>Historique et factures</strong> de toutes vos commandes.</p>
+      <p class="small muted">Votre compte est validé par notre équipe, généralement dans la journée.</p>
+    </div>
+  </div>
+</section>
+{% endblock %}

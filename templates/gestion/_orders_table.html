@@ -1,0 +1,28 @@
+{% load odson %}
+<div class="table-wrap">
+  <table>
+    <thead><tr><th>Réf.</th><th>Client</th><th>Zone / livraison</th><th>Paiement</th><th>Statut</th><th class="num">Total</th><th>Actions</th></tr></thead>
+    <tbody>
+    {% for o in orders %}
+      <tr>
+        <td><a href="{% url 'shop:order_manage' o.reference %}"><strong>{{ o.reference }}</strong></a><br><span class="small muted">{{ o.created_at|date:"d/m H:i" }}</span></td>
+        <td>{{ o.customer_name }}<br><a class="small" href="tel:{{ o.phone }}">{{ o.phone|phone_fmt }}</a></td>
+        <td>{{ o.zone|default:"—" }}<br><span class="small muted">{{ o.delivery_date|date:"d/m" }} · {{ o.get_delivery_slot_display }}</span></td>
+        <td><span class="badge {{ o.payment_status }}">{{ o.get_payment_status_display }}</span><br><span class="small muted">{{ o.get_payment_method_display }}{% if o.momo_reference %} · {{ o.momo_reference }}{% endif %}</span></td>
+        <td><span class="badge {{ o.status }}">{{ o.get_status_display }}</span>{% if o.driver %}<br><span class="small muted">🚚 {{ o.driver }}</span>{% endif %}</td>
+        <td class="num"><strong>{{ o.total|fcfa }}</strong></td>
+        <td>
+          <div class="actions">
+            {% if o.status == "new" %}{% include "gestion/_quick.html" with action="confirmed" label="Confirmer" cls="" %}{% endif %}
+            {% if o.status == "confirmed" %}{% include "gestion/_quick.html" with action="delivering" label="En livraison" cls="" %}{% endif %}
+            {% if o.status == "confirmed" or o.status == "delivering" %}{% include "gestion/_quick.html" with action="delivered" label="Livrée" cls="green" %}{% endif %}
+            {% if o.payment_status != "paid" and o.status != "cancelled" %}{% include "gestion/_quick.html" with action="paid" label="Payée" cls="ghost" %}{% endif %}
+          </div>
+        </td>
+      </tr>
+    {% empty %}
+      <tr><td colspan="7" class="center muted">Aucune commande.</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</div>

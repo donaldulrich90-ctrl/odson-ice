@@ -1,0 +1,26 @@
+{% extends "base.html" %}{% load static %}
+{% block body_class %}gestion{% endblock %}
+{% block shell %}
+<div class="g-shell">
+  <aside class="g-side">
+    <a class="brand" href="{% url 'shop:dashboard' %}"><img src="{% static 'img/logo.png' %}" alt=""><span>Gestion</span></a>
+    {% with u=request.resolver_match.url_name %}
+    <nav>
+      <a href="{% url 'shop:dashboard' %}" class="{% if u == 'dashboard' %}on{% endif %}">📊 Tableau de bord</a>
+      <a href="{% url 'shop:orders' %}" class="{% if u == 'orders' or u == 'order_manage' %}on{% endif %}">🧾 Commandes {% if nav_new_orders %}<span class="badge">{{ nav_new_orders }}</span>{% endif %}</a>
+      <a href="{% url 'shop:deliveries' %}" class="{% if u == 'deliveries' %}on{% endif %}">🚚 Livraisons</a>
+      <a href="{% url 'shop:stock' %}" class="{% if u == 'stock' %}on{% endif %}">🧊 Stock</a>
+      <a href="{% url 'shop:rentals_manage' %}" class="{% if u == 'rentals_manage' %}on{% endif %}">📦 Locations {% if nav_new_rentals %}<span class="badge">{{ nav_new_rentals }}</span>{% endif %}</a>
+      <a href="{% url 'shop:pros' %}" class="{% if u == 'pros' %}on{% endif %}">🤝 Clients pros {% if nav_pending_pros %}<span class="badge">{{ nav_pending_pros }}</span>{% endif %}</a>
+      <a href="{% url 'admin:index' %}">⚙️ Administration</a>
+      <a href="{% url 'shop:home' %}">🛒 Voir la boutique</a>
+    </nav>
+    {% endwith %}
+    <form method="post" action="{% url 'shop:logout' %}" style="margin-top:1.5rem">{% csrf_token %}<button class="btn ghost sm block">Déconnexion ({{ user.get_username }})</button></form>
+  </aside>
+  <main class="g-main">
+    {% if messages %}<ul class="messages" style="margin-top:0">{% for m in messages %}<li class="{{ m.tags }}">{{ m }}</li>{% endfor %}</ul>{% endif %}
+    {% block gestion %}{% endblock %}
+  </main>
+</div>
+{% endblock %}

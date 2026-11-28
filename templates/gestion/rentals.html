@@ -1,0 +1,55 @@
+{% extends "gestion/base.html" %}{% load odson %}
+{% block title %}Locations — {{ odson.NAME }}{% endblock %}
+{% block gestion %}
+<div class="g-head"><h1>Locations de matériel</h1></div>
+
+<div class="kpis">
+  <div class="kpi{% if counts.requested %} alert-kpi{% endif %}"><div class="label">Demandes reçues</div><div class="value">{{ counts.requested|default:0 }}</div></div>
+  <div class="kpi"><div class="label">À remettre</div><div class="value">{{ counts.approved|default:0 }}</div></div>
+  <div class="kpi"><div class="label">En cours</div><div class="value">{{ counts.active|default:0 }}</div></div>
+  <div class="kpi"><div class="label">Clôturées</div><div class="value">{{ counts.returned|default:0 }}</div></div>
+</div>
+
+<form method="get" class="filters card flat" style="padding:.75rem">
+  <div><label class="small">Statut</label>
+    <select name="status" onchange="this.form.submit()">
+      <option value="open" {% if status == "open" %}selected{% endif %}>En cours</option>
+      <option value="all" {% if status == "all" %}selected{% endif %}>Toutes</option>
+      {% for code, label in status_choices %}<option value="{{ code }}" {% if status == code %}selected{% endif %}>{{ label }}</option>{% endfor %}
+    </select></div>
+  <button class="btn sm">Filtrer</button>
+</form>
+
+<div class="card" style="padding:0;margin-top:1rem">
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Réf.</th><th>Client</th><th>Matériel</th><th>Caution</th><th>Statut</th><th>Actions</th></tr></thead>
+      <tbody>
+      {% for r in requests %}
+        <tr>
+          <td><strong>{{ r.reference }}</strong><br><span class="small muted">{{ r.created_at|date:"d/m H:i" }}</span></td>
+          <td>{{ r.customer_name }}{% if r.business_name %} <span class="small muted">({{ r.business_name }})</span>{% endif %}<br><a class="small" href="tel:{{ r.phone }}">{{ r.phone|phone_fmt }}</a><br><span class="small muted">{{ r.zone|default:"—" }} · dès le {{ r.start_date|date:"d/m" }}</span></td>
+          <td>{{ r.equipment.name }}<br><span class="small muted">{{ r.equipment.rental_price|fcfa }} / {{ r.equipment.period_word }}</span></td>
+          <td>{{ r.equipment.deposit|fcfa }}<br>
+            <span class="small {% if r.deposit_paid %}ok{% else %}muted{% endif %}">{% if r.deposit_paid %}✓ encaissée{% else %}non encaissée{% endif %}</span>
+            {% if r.deposit_refunded %}<br><span class="small ok">↩ rendue</span>{% endif %}
+          </td>
+          <td><span class="badge {{ r.status }}">{{ r.get_status_display }}</span></td>
+          <td>
+            <div class="actions">
+              {% if r.status == "requested" %}{% include "gestion/_rental_quick.html" with action="approve" label="Valider" cls="" %}{% endif %}
+              {% if r.status == "approved" %}{% include "gestion/_rental_quick.html" with action="activate" label="Remettre (caution reçue)" cls="green" %}{% endif %}
+              {% if r.status == "active" %}{% include "gestion/_rental_quick.html" with action="return" label="Clôturer (rendu)" cls="green" %}{% endif %}
+              {% if r.status == "active" %}{% include "gestion/_rental_quick.html" with action="deposit_paid" label="Basculer caution" cls="ghost" %}{% endif %}
+              {% if r.is_open %}{% include "gestion/_rental_quick.html" with action="cancel" label="Annuler" cls="ghost" %}{% endif %}
+            </div>
+          </td>
+        </tr>
+      {% empty %}
+        <tr><td colspan="6" class="center muted">Aucune demande de location.</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

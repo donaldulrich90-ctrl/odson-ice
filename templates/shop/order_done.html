@@ -1,0 +1,70 @@
+{% extends "base.html" %}{% load odson %}
+{% block title %}Commande {{ order.reference }} — {{ odson.NAME }}{% endblock %}
+{% block content %}
+<section class="block">
+  <div class="wrap" style="max-width:820px">
+    {% if first_time %}
+      <div class="center" style="margin-bottom:1.25rem">
+        <p style="font-size:3rem;margin:0">✅</p>
+        <h1>Merci {{ order.customer_name }} !</h1>
+        <p class="muted">Votre commande est enregistrée. Gardez bien votre référence pour la suivre.</p>
+      </div>
+    {% else %}
+      <h1>Commande {{ order.reference }}</h1>
+    {% endif %}
+
+    <div class="card stack">
+      <div style="display:flex;justify-content:space-between;gap:1rem;flex-wrap:wrap;align-items:center">
+        <div><span class="muted small">Référence</span><div class="display" style="font-size:1.6rem;font-weight:800">{{ order.reference }}</div></div>
+        <div><span class="badge {{ order.status }}">{{ order.get_status_display }}</span> <span class="badge {{ order.payment_status }}">{{ order.get_payment_status_display }}</span></div>
+      </div>
+
+      {% if order.status != "cancelled" %}
+      <div class="timeline">
+        {% for s in order.timeline %}<div class="step{% if s.done %} done{% endif %}{% if s.current %} current{% endif %}">{{ s.label }}</div>{% endfor %}
+      </div>
+      {% endif %}
+
+      {% if order.is_mobile_money and order.payment_status != "paid" and order.status != "cancelled" %}
+      <div class="momo-box stack">
+        <strong>Paiement {{ order.get_payment_method_display }}</strong>
+        {% if order.momo_number %}
+          <p style="margin:0">Envoyez <strong>{{ order.total|fcfa }}</strong> au numéro <strong>{{ order.momo_number|phone_fmt }}</strong> ({{ odson.MOMO_NAME }}), puis saisissez la référence reçue par SMS :</p>
+        {% else %}
+          <p style="margin:0">Nous vous appelons pour vous communiquer le numéro de paiement. Vous pourrez ensuite saisir la référence reçue par SMS ici.</p>
+        {% endif %}
+        {% if order.momo_reference %}<p style="margin:0">Référence envoyée : <span class="code">{{ order.momo_reference }}</span> — en cours de vérification.</p>{% endif %}
+        <form method="post" action="{% url 'shop:order_momo' order.reference %}" style="display:flex;gap:.5rem;flex-wrap:wrap">
+          {% csrf_token %}
+          <div style="flex:1;min-width:220px">{{ momo_form.momo_reference }}</div>
+          <button class="btn">{% if order.momo_reference %}Corriger{% else %}Envoyer la référence{% endif %}</button>
+        </form>
+      </div>
+      {% endif %}
+
+      <div class="table-wrap">
+        <table>
+          <tbody>
+          {% for item in order.items.all %}
+            <tr><td>{{ item.quantity }} × {{ item.product_name }}</td><td class="num">{{ item.line_total|fcfa }}</td></tr>
+          {% endfor %}
+            <tr><td>Livraison ({{ order.zone }})</td><td class="num">{% if order.delivery_fee %}{{ order.delivery_fee|fcfa }}{% else %}Gratuite{% endif %}</td></tr>
+          </tbody>
+          <tfoot><tr><td>Total</td><td class="num">{{ order.total|fcfa }}</td></tr></tfoot>
+        </table>
+      </div>
+
+      <div class="form-grid small">
+        <div><strong>Livraison</strong><br>{{ order.delivery_date|date:"l j F Y" }} — {{ order.get_delivery_slot_display }}<br>{{ order.address }}, {{ order.zone }}</div>
+        <div><strong>Paiement</strong><br>{{ order.get_payment_method_display }}<br>Tél. {{ order.phone|phone_fmt }}</div>
+      </div>
+
+      <div style="display:flex;gap:.5rem;flex-wrap:wrap" class="no-print">
+        <a class="btn green" target="_blank" rel="noopener" href="{% wa_link odson.WHATSAPP 'Bonjour ODSON ICE, je viens de passer la commande '|add:order.reference|add:'. Merci de me confirmer la livraison.' %}">💬 Prévenir sur WhatsApp</a>
+        <a class="btn ghost" href="{% url 'shop:invoice' order.reference %}">🧾 Facture</a>
+        <a class="btn ghost" href="{% url 'shop:home' %}">Retour à la boutique</a>
+      </div>
+    </div>
+  </div>
+</section>
+{% endblock %}

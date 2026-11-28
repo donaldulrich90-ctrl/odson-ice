@@ -1,0 +1,39 @@
+{% extends "base.html" %}{% load odson %}
+{% block title %}Louer {{ equipment.name }} — {{ odson.NAME }}{% endblock %}
+{% block content %}
+<section class="block">
+  <div class="wrap">
+    <p class="small"><a href="{% url 'shop:rentals' %}">← Toutes les offres de location</a></p>
+    <h1>Demander : {{ equipment.name }}</h1>
+    <form method="post" class="two-col" novalidate>
+      {% csrf_token %}
+      <div class="card">
+        {% if form.non_field_errors %}<div class="alert" style="margin-bottom:1rem">{{ form.non_field_errors|join:" " }}</div>{% endif %}
+        <h2 style="font-size:1.3rem">Vos coordonnées</h2>
+        <div class="form-grid">
+          {% include "shop/_field.html" with f=form.customer_name %}
+          {% include "shop/_field.html" with f=form.phone %}
+          {% include "shop/_field.html" with f=form.business_name full=True %}
+          {% include "shop/_field.html" with f=form.zone %}
+          {% include "shop/_field.html" with f=form.start_date %}
+          {% include "shop/_field.html" with f=form.address full=True %}
+          {% include "shop/_field.html" with f=form.note full=True %}
+        </div>
+      </div>
+
+      <aside class="card" style="position:sticky;top:90px">
+        <h2 style="font-size:1.3rem">Récapitulatif</h2>
+        <div class="summary-line"><span>{{ equipment.name }}</span></div>
+        <div class="summary-line"><span class="muted">{{ equipment.capacity_label }}</span></div>
+        <div class="summary-line"><span>Location</span><strong>{{ equipment.rental_price|fcfa }} / {{ equipment.period_word }}</strong></div>
+        <div class="summary-line"><span>Caution</span><strong>{{ equipment.deposit|fcfa }}</strong></div>
+        {% if equipment.min_weekly_kg %}
+          <p class="alert small" style="margin:.6rem 0 0">Cette offre nécessite un achat minimum de <strong>{{ equipment.min_weekly_kg }} kg de glaçons par semaine</strong>.</p>
+        {% endif %}
+        <button class="btn red block" style="margin-top:1rem">Envoyer ma demande</button>
+        <p class="small muted center" style="margin-bottom:0">Sans engagement. Nous vous rappelons pour organiser la remise et la caution.</p>
+      </aside>
+    </form>
+  </div>
+</section>
+{% endblock %}

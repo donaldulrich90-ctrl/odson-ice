@@ -1,0 +1,46 @@
+{% extends "base.html" %}{% load odson %}
+{% block title %}Mon panier — {{ odson.NAME }}{% endblock %}
+{% block content %}
+<section class="block">
+  <div class="wrap">
+    <h1>Mon panier</h1>
+    {% if lines %}
+    <form method="post" action="{% url 'shop:cart_update' %}">
+      {% csrf_token %}
+      <div class="card" style="padding:0">
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Produit</th><th class="num">Prix</th><th>Quantité</th><th class="num">Total</th></tr></thead>
+            <tbody>
+            {% for l in lines %}
+              <tr>
+                <td><strong>{{ l.product.name }}</strong><br><span class="small muted">{{ l.product.unit_label }}</span></td>
+                <td class="num">{{ l.unit_price|fcfa }}</td>
+                <td><input type="number" name="qty_{{ l.product.pk }}" value="{{ l.quantity }}" min="0" max="500" style="width:90px"></td>
+                <td class="num">{{ l.total|fcfa }}</td>
+              </tr>
+            {% endfor %}
+            </tbody>
+            <tfoot><tr><td colspan="3">Sous-total (hors livraison)</td><td class="num">{{ subtotal|fcfa }}</td></tr></tfoot>
+          </table>
+        </div>
+      </div>
+      <p class="small muted">Mettez la quantité à 0 pour retirer un produit.</p>
+      <div style="display:flex;gap:.75rem;flex-wrap:wrap;justify-content:space-between">
+        <a class="btn ghost" href="{% url 'shop:home' %}#produits">← Continuer mes achats</a>
+        <div style="display:flex;gap:.5rem;flex-wrap:wrap">
+          <button class="btn ghost" name="update">Mettre à jour</button>
+          <button class="btn red" name="checkout">Commander →</button>
+        </div>
+      </div>
+    </form>
+    {% else %}
+      <div class="card center stack">
+        <p style="font-size:3rem;margin:0">🧊</p>
+        <p>Votre panier est vide.</p>
+        <a class="btn red" href="{% url 'shop:home' %}#produits">Voir les produits</a>
+      </div>
+    {% endif %}
+  </div>
+</section>
+{% endblock %}

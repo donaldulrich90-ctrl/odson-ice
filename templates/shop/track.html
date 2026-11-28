@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% block title %}Suivre ma commande — {{ odson.NAME }}{% endblock %}
+{% block content %}
+<section class="block">
+  <div class="wrap" style="max-width:520px">
+    <h1>Suivre ma commande</h1>
+    <form method="post" class="card" novalidate>
+      {% csrf_token %}
+      {% if form.non_field_errors %}<div class="alert" style="margin-bottom:1rem">{{ form.non_field_errors|join:" " }}</div>{% endif %}
+      {% include "shop/_field.html" with f=form.reference %}
+      {% include "shop/_field.html" with f=form.phone %}
+      <button class="btn block">Voir ma commande</button>
+    </form>
+  </div>
+</section>
+{% endblock %}

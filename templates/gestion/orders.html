@@ -1,0 +1,21 @@
+{% extends "gestion/base.html" %}
+{% block title %}Commandes — {{ odson.NAME }}{% endblock %}
+{% block gestion %}
+<div class="g-head"><h1>Commandes</h1></div>
+<form method="get" class="filters card flat" style="padding:.75rem">
+  <div><label class="small">Statut</label>
+    <select name="status">
+      <option value="open" {% if status == "open" %}selected{% endif %}>En cours</option>
+      <option value="all" {% if status == "all" %}selected{% endif %}>Toutes</option>
+      {% for code, label in status_choices %}<option value="{{ code }}" {% if status == code %}selected{% endif %}>{{ label }}</option>{% endfor %}
+    </select></div>
+  <div><label class="small">Paiement</label>
+    <select name="payment"><option value="">Tous</option>
+      {% for code, label in payment_choices %}<option value="{{ code }}" {% if payment == code %}selected{% endif %}>{{ label }}</option>{% endfor %}
+    </select></div>
+  <div><label class="small">Date de livraison</label><input type="date" name="date" value="{{ date }}"></div>
+  <div><label class="small">Recherche</label><input type="search" name="q" value="{{ q }}" placeholder="Réf., nom, téléphone"></div>
+  <button class="btn sm">Filtrer</button>
+</form>
+<div class="card" style="padding:0;margin-top:1rem">{% include "gestion/_orders_table.html" %}</div>
+{% endblock %}

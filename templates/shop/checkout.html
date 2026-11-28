@@ -1,0 +1,78 @@
+{% extends "base.html" %}{% load odson %}
+{% block title %}Finaliser ma commande — {{ odson.NAME }}{% endblock %}
+{% block content %}
+<section class="block">
+  <div class="wrap">
+    <h1>Finaliser ma commande</h1>
+    <form method="post" class="two-col" novalidate>
+      {% csrf_token %}
+      <div class="card">
+        {% if form.non_field_errors %}<div class="alert" style="margin-bottom:1rem">{{ form.non_field_errors|join:" " }}</div>{% endif %}
+        <h2 style="font-size:1.3rem">Livraison</h2>
+        {% if delivery_hint %}<p class="alert blue small" style="margin:0 0 1rem">🕑 {{ delivery_hint }}</p>{% endif %}
+        <div class="form-grid">
+          {% include "shop/_field.html" with f=form.customer_name %}
+          {% include "shop/_field.html" with f=form.phone %}
+          {% include "shop/_field.html" with f=form.zone %}
+          {% include "shop/_field.html" with f=form.delivery_date %}
+          {% include "shop/_field.html" with f=form.address full=True %}
+          {% include "shop/_field.html" with f=form.delivery_slot full=True %}
+        </div>
+        <h2 style="font-size:1.3rem;margin-top:.5rem">Paiement</h2>
+        <div class="field radio-cards">{{ form.payment_method }}{{ form.payment_method.errors }}</div>
+        <p class="small muted" id="momo-hint" hidden>Après validation, vous verrez le numéro marchand et pourrez saisir la référence de votre transfert.</p>
+        {% include "shop/_field.html" with f=form.note %}
+      </div>
+
+      <aside class="card" style="position:sticky;top:90px">
+        <h2 style="font-size:1.3rem">Récapitulatif</h2>
+        {% for l in lines %}
+          <div class="summary-line"><span>{{ l.quantity }} × {{ l.product.name }} <span class="muted small">({{ l.product.unit_label }})</span></span><span>{{ l.total|fcfa }}</span></div>
+        {% endfor %}
+        <div class="summary-line" style="border-top:1px solid var(--line);margin-top:.4rem;padding-top:.6rem"><span>Sous-total</span><span>{{ subtotal|fcfa }}</span></div>
+        <div class="summary-line"><span>Poids total</span><span>{{ weight|floatformat:"-2" }} kg</span></div>
+        <div class="summary-line"><span>Livraison</span><span id="fee">— choisissez une zone</span></div>
+        <div class="summary-line total"><span>Total</span><span id="total">{{ subtotal|fcfa }}</span></div>
+        {% if free_reached %}
+          <p class="alert blue small" style="margin:.6rem 0 0">🎉 Livraison offerte : votre commande atteint {{ free_kg }} kg.</p>
+        {% else %}
+          <p class="small muted" style="margin:.6rem 0 0">Livraison offerte dès {{ free_kg }} kg. En dessous : {{ odson.DELIVERY_RATE_PER_KM }} FCFA/km depuis notre siège.</p>
+        {% endif %}
+        {% if customer and customer.is_approved_pro and customer.credit_limit %}
+          <p class="small muted">Crédit disponible : <strong>{{ customer.available_credit|fcfa }}</strong></p>
+        {% endif %}
+        <button class="btn red block" style="margin-top:1rem">Valider ma commande</button>
+        <p class="small muted center" style="margin-bottom:0">Nous vous appelons pour confirmer avant la livraison.</p>
+      </aside>
+    </form>
+  </div>
+</section>
+{% endblock %}
+{% block scripts %}
+{{ zones|json_script:"zones-data" }}
+<script>
+(function () {
+  var zones = {}; JSON.parse(document.getElementById('zones-data').textContent).forEach(function (z) { zones[z.id] = z.delivery_fee; });
+  var subtotal = {{ subtotal }};
+  var freeReached = {{ free_reached|yesno:"true,false" }};
+  function fmt(n) { return n.toString().replace(/\B(?=(\d{3})+(?!\d))/g, ' ') + ' FCFA'; }
+  var sel = document.getElementById('id_zone');
+  function refresh() {
+    if (freeReached) {
+      document.getElementById('fee').textContent = 'Gratuite';
+      document.getElementById('total').textContent = fmt(subtotal);
+      return;
+    }
+    var fee = zones[sel.value];
+    document.getElementById('fee').textContent = fee === undefined ? '— choisissez une zone' : (fee ? fmt(fee) : 'Gratuite');
+    document.getElementById('total').textContent = fmt(subtotal + (fee || 0));
+  }
+  sel.addEventListener('change', refresh); refresh();
+  function momo() {
+    var c = document.querySelector('input[name=payment_method]:checked');
+    document.getElementById('momo-hint').hidden = !(c && (c.value === 'orange' || c.value === 'moov'));
+  }
+  document.querySelectorAll('input[name=payment_method]').forEach(function (r) { r.addEventListener('change', momo); }); momo();
+})();
+</script>
+{% endblock %}

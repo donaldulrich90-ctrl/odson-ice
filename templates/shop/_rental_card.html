@@ -1,0 +1,19 @@
+{% load static odson %}
+<article class="rental card">
+  <div class="ph">
+    {% if e.image %}<img src="{{ e.image.url }}" alt="{{ e.name }}" loading="lazy">
+    {% elif e.static_image %}<img src="{% static e.static_image %}" alt="{{ e.name }}" loading="lazy">
+    {% else %}<span style="font-size:3rem">{% if e.kind == 'freezer' %}❄️{% else %}🧊{% endif %}</span>{% endif %}
+  </div>
+  <div class="body">
+    <h3>{{ e.name }}</h3>
+    <span class="unit">{{ e.capacity_label }}</span>
+    {% if e.description %}<p class="small muted" style="margin:.3rem 0">{{ e.description }}</p>{% endif %}
+    <div class="price">{{ e.rental_price|fcfa }} <small>/ {{ e.period_word }}</small></div>
+    <ul class="rental-terms small">
+      <li>🔒 Caution : <strong>{{ e.deposit|fcfa }}</strong>{% if e.deposit_terms %} <span class="muted">— {{ e.deposit_terms }}</span>{% endif %}</li>
+      {% if e.min_weekly_kg %}<li>📦 Éligibilité : au moins <strong>{{ e.min_weekly_kg }} kg / semaine</strong></li>{% endif %}
+    </ul>
+    <a class="btn red block" href="{% url 'shop:rental_request' e.slug %}">Demander</a>
+  </div>
+</article>
