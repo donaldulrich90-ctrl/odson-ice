@@ -33,4 +33,9 @@ urlpatterns = [
     path("gestion/pros/<int:pk>/", backoffice.pro_decide, name="pro_decide"),
     path("gestion/locations/", backoffice.rentals, name="rentals_manage"),
     path("gestion/locations/<str:reference>/action/", backoffice.rental_action, name="rental_action"),
+    path("gestion/produits/", backoffice.products, name="products"),
+    path("gestion/comptabilite/", backoffice.accounting, name="accounting"),
+    path("gestion/comptabilite/export/<str:fmt>/", backoffice.accounting_export, name="accounting_export"),
+    path("gestion/charges/", backoffice.expenses, name="expenses"),
+    path("gestion/charges/<int:pk>/supprimer/", backoffice.expense_delete, name="expense_delete"),
 ]

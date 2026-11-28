@@ -9,11 +9,11 @@
         <td>{{ o.customer_name }}<br><a class="small" href="tel:{{ o.phone }}">{{ o.phone|phone_fmt }}</a></td>
         <td>{{ o.zone|default:"—" }}<br><span class="small muted">{{ o.delivery_date|date:"d/m" }} · {{ o.get_delivery_slot_display }}</span></td>
         <td><span class="badge {{ o.payment_status }}">{{ o.get_payment_status_display }}</span><br><span class="small muted">{{ o.get_payment_method_display }}{% if o.momo_reference %} · {{ o.momo_reference }}{% endif %}</span></td>
-        <td><span class="badge {{ o.status }}">{{ o.get_status_display }}</span>{% if o.driver %}<br><span class="small muted">🚚 {{ o.driver }}</span>{% endif %}</td>
+        <td><span class="badge {{ o.status }}">{{ o.get_status_display }}</span>{% if o.is_reservation %} <span class="badge requested">Résa</span>{% endif %}{% if o.driver %}<br><span class="small muted">🚚 {{ o.driver }}</span>{% endif %}</td>
         <td class="num"><strong>{{ o.total|fcfa }}</strong></td>
         <td>
           <div class="actions">
-            {% if o.status == "new" %}{% include "gestion/_quick.html" with action="confirmed" label="Confirmer" cls="" %}{% endif %}
+            {% if o.status == "new" %}{% if o.is_reservation %}{% include "gestion/_quick.html" with action="confirm_resa" label="Confirmer la résa" cls="green" %}{% else %}{% include "gestion/_quick.html" with action="confirmed" label="Confirmer" cls="" %}{% endif %}{% endif %}
             {% if o.status == "confirmed" %}{% include "gestion/_quick.html" with action="delivering" label="En livraison" cls="" %}{% endif %}
             {% if o.status == "confirmed" or o.status == "delivering" %}{% include "gestion/_quick.html" with action="delivered" label="Livrée" cls="green" %}{% endif %}
             {% if o.payment_status != "paid" and o.status != "cancelled" %}{% include "gestion/_quick.html" with action="paid" label="Payée" cls="ghost" %}{% endif %}

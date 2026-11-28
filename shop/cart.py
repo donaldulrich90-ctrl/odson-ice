@@ -47,9 +47,17 @@ class Cart:
         for product in products:
             qty = self.data.get(str(product.pk), 0)
             unit = product.price_for(self.customer)
-            lines.append({"product": product, "quantity": qty, "unit_price": unit, "total": unit * qty})
+            available = max(product.stock, 0)
+            lines.append({
+                "product": product, "quantity": qty, "unit_price": unit, "total": unit * qty,
+                "available": available, "reserved": qty > available,
+            })
         lines.sort(key=lambda l: (l["product"].position, l["product"].name))
         return lines
+
+    def has_reservation(self):
+        """True si au moins un article dépasse le stock disponible (→ réservation)."""
+        return any(l["reserved"] for l in self.lines())
 
     @property
     def count(self):

@@ -3,8 +3,9 @@ from django.test import TestCase
 from django.urls import reverse
 from django.utils import timezone
 
-from .models import (Customer, Order, Product, RentalEquipment, RentalRequest,
-                     StockMovement, Zone, normalize_phone)
+from .models import (Customer, Expense, Order, Product, RentalEquipment, RentalPayment,
+                     RentalRequest, StockMovement, Zone, normalize_phone)
+from .notifications import _intl, send_whatsapp, whatsapp_configured
 
 
 class BaseData(TestCase):
@@ -199,3 +200,181 @@ class RentalTests(TestCase):
         req.refresh_from_db()
         self.assertEqual(req.status, RentalRequest.STATUS_RETURNED)
         self.assertTrue(req.deposit_refunded)
+
+
+class AccountingTests(TestCase):
+    def setUp(self):
+        self.zone = Zone.objects.create(name="Zogona", distance_km=5, delivery_fee=500)
+        self.p = Product.objects.create(name="Glaçons", slug="g2", unit_label="paquet 2 kg",
+                                        price=400, cost_price=250, weight_kg=2, stock=100)
+        self.staff = get_user_model().objects.create_user("compta", password="x", is_staff=True)
+        self.client.force_login(self.staff)
+
+    def _make_sale(self, qty=10, fee=0):
+        c = Customer.objects.create(name="A", phone="70000000")
+        order = Order.objects.create(customer=c, customer_name="A", phone="70000000",
+                                     zone=self.zone, address="x", delivery_fee=fee)
+        order.items.create(product=self.p, product_name="Glaçons", unit_price=400, quantity=qty)
+        return order
+
+    def test_profit_and_loss(self):
+        self._make_sale(qty=10)  # CA 4000, coût 2500 → marge brute 1500
+        Expense.objects.create(date=timezone.localdate(), category=Expense.CAT_ENERGIE,
+                               label="SONABEL", amount=500)
+        resp = self.client.get(reverse("shop:accounting"), {"p": "day", "date": timezone.localdate().isoformat()})
+        pnl = resp.context["pnl"]
+        self.assertEqual(pnl["ca_products"], 4000)
+        self.assertEqual(pnl["cogs"], 2500)
+        self.assertEqual(pnl["gross"], 1500)
+        self.assertEqual(pnl["charges_total"], 500)
+        self.assertEqual(pnl["net"], 1000)
+        self.assertEqual(pnl["product_rows"][0]["margin"], 1500)
+
+    def test_expense_creation_and_delete(self):
+        self.client.post(reverse("shop:expenses"), {
+            "date": timezone.localdate().isoformat(), "category": "carburant",
+            "label": "Essence moto", "amount": 3000, "note": "",
+        })
+        exp = Expense.objects.get()
+        self.assertEqual(exp.amount, 3000)
+        self.client.post(reverse("shop:expense_delete", args=[exp.pk]))
+        self.assertFalse(Expense.objects.exists())
+
+    def test_rental_revenue_counts_in_pnl(self):
+        equip = RentalEquipment.objects.create(
+            kind=RentalEquipment.KIND_FREEZER, name="Congélateur", slug="cong",
+            capacity_label="170 L", rental_price=7500, rental_period="month", deposit=50000, stock=1)
+        req = RentalRequest.objects.create(equipment=equip, customer_name="B", phone="70000001",
+                                           zone=self.zone, address="x", status=RentalRequest.STATUS_ACTIVE)
+        RentalPayment.objects.create(rental=req, amount=7500, date=timezone.localdate())
+        resp = self.client.get(reverse("shop:accounting"), {"p": "day", "date": timezone.localdate().isoformat()})
+        self.assertEqual(resp.context["pnl"]["rental_rev"], 7500)
+
+    def test_exports_respond(self):
+        self._make_sale(qty=5)
+        for fmt in ("xlsx", "pdf"):
+            resp = self.client.get(reverse("shop:accounting_export", args=[fmt]),
+                                   {"p": "month", "date": timezone.localdate().isoformat()})
+            # 200 si openpyxl/reportlab installés, 503 sinon (message d'installation)
+            self.assertIn(resp.status_code, (200, 503))
+
+
+class ReservationTests(BaseData):
+    def _checkout(self):
+        return self.client.post(reverse("shop:checkout"), {
+            "customer_name": "Awa", "phone": "70 12 34 56", "zone": self.zone.pk,
+            "address": "Marché", "delivery_date": timezone.localdate().isoformat(),
+            "delivery_slot": "midi", "payment_method": "cash", "note": "",
+        })
+
+    def test_order_within_stock_is_not_reservation(self):
+        self.p5.stock = 10
+        self.p5.save()
+        self.client.post(reverse("shop:cart_add", args=[self.p5.pk]), {"quantity": 3})
+        self._checkout()
+        self.assertFalse(Order.objects.get().is_reservation)
+
+    def test_order_above_stock_is_reservation(self):
+        self.p5.stock = 2
+        self.p5.save()
+        self.client.post(reverse("shop:cart_add", args=[self.p5.pk]), {"quantity": 5})
+        self._checkout()
+        order = Order.objects.get()
+        self.assertTrue(order.is_reservation)
+        self.assertEqual(order.items.first().quantity, 5)
+
+    def test_out_of_stock_product_still_orderable(self):
+        self.p5.stock = 0
+        self.p5.save()
+        home = self.client.get(reverse("shop:home"))
+        self.assertContains(home, "Sur réservation")
+        self.client.post(reverse("shop:cart_add", args=[self.p5.pk]), {"quantity": 4})
+        self._checkout()
+        self.assertTrue(Order.objects.get().is_reservation)
+
+    def test_confirm_reservation_one_click(self):
+        self.p5.stock = 2
+        self.p5.save()
+        self.client.post(reverse("shop:cart_add", args=[self.p5.pk]), {"quantity": 5})
+        self._checkout()
+        order = Order.objects.get()
+        self.assertEqual(order.status, Order.STATUS_NEW)
+        staff = get_user_model().objects.create_user("g", password="x", is_staff=True)
+        self.client.force_login(staff)
+        self.client.post(reverse("shop:order_quick", args=[order.reference]), {"action": "confirm_resa"})
+        order.refresh_from_db()
+        self.assertEqual(order.status, Order.STATUS_CONFIRMED)
+        self.p5.refresh_from_db()
+        self.assertEqual(self.p5.stock, -3)  # 2 − 5 = reste à produire
+
+
+class NotificationTests(BaseData):
+    def test_intl_formatting(self):
+        self.assertEqual(_intl("70 12 34 56"), "22670123456")
+        self.assertEqual(_intl("+226 62 17 17 38"), "22662171738")
+        self.assertEqual(_intl("22662171738"), "22662171738")
+
+    def test_send_is_noop_without_config(self):
+        # Pas de WA_TOKEN/WA_PHONE_ID par défaut : aucun envoi, aucune exception.
+        self.assertFalse(whatsapp_configured())
+        self.assertFalse(send_whatsapp("70123456", "test"))
+
+    def test_order_whatsapp_message(self):
+        customer = Customer.objects.create(name="Awa", phone="70123456")
+        order = Order.objects.create(customer=customer, customer_name="Awa", phone="70123456",
+                                     zone=self.zone, address="Marché", total=3500)
+        order.items.create(product=self.p5, product_name="Glaçons 5 kg", unit_price=1000, quantity=3)
+        msg = order.whatsapp_message()
+        self.assertIn(order.reference, msg)
+        self.assertIn("3 x Glaçons 5 kg", msg)
+
+    def test_checkout_still_works_with_notifications_on(self):
+        # NOTIFY_OWNER=True par défaut ; sans API configurée la commande doit aboutir.
+        self.client.post(reverse("shop:cart_add", args=[self.p5.pk]), {"quantity": 2})
+        resp = self.client.post(reverse("shop:checkout"), {
+            "customer_name": "Awa", "phone": "70 12 34 56", "zone": self.zone.pk,
+            "address": "Marché", "delivery_date": timezone.localdate().isoformat(),
+            "delivery_slot": "midi", "payment_method": "cash", "note": "",
+        })
+        self.assertEqual(Order.objects.count(), 1)
+        self.assertRedirects(resp, reverse("shop:order_done", args=[Order.objects.get().reference]))
+
+
+class ManagerToolsTests(TestCase):
+    def setUp(self):
+        self.zone = Zone.objects.create(name="Pissy", distance_km=8, delivery_fee=1600)
+        self.staff = get_user_model().objects.create_user("patron", password="x", is_staff=True)
+        self.client.force_login(self.staff)
+
+    def test_create_product_and_edit_prices(self):
+        self.client.post(reverse("shop:products"), {
+            "action": "create", "name": "Glaçons", "unit_label": "sac 10 kg",
+            "weight_kg": "10", "price": "2000", "pro_price": "1800", "cost_price": "1200",
+            "static_image": "", "position": "1", "is_active": "on",
+        })
+        p = Product.objects.get(unit_label="sac 10 kg")
+        self.assertEqual(p.price, 2000)
+        self.assertTrue(p.slug)
+        # Mise à jour groupée des prix
+        self.client.post(reverse("shop:products"), {
+            f"price_{p.pk}": "2100", f"cost_{p.pk}": "1300", f"pro_{p.pk}": "1900",
+            f"active_{p.pk}": "on",
+        })
+        p.refresh_from_db()
+        self.assertEqual(p.price, 2100)
+        self.assertEqual(p.cost_price, 1300)
+
+    def test_create_reseller_account_gets_wholesale_price(self):
+        p = Product.objects.create(name="Glaçons", slug="g5b", unit_label="sac 5 kg",
+                                   price=1000, pro_price=850, stock=10)
+        self.client.post(reverse("shop:pros"), {
+            "kind": Customer.KIND_REVENDEUR, "business_name": "Dépôt Nord", "name": "Salif",
+            "phone": "76 11 22 33", "zone": self.zone.pk, "address": "Marché",
+            "credit_limit": "20000", "password": "glacon2026!",
+        })
+        c = Customer.objects.get(phone="76112233")
+        self.assertEqual(c.kind, Customer.KIND_REVENDEUR)
+        self.assertTrue(c.is_approved_pro)
+        self.assertEqual(c.credit_limit, 20000)
+        self.assertEqual(p.price_for(c), 850)
+        self.assertTrue(get_user_model().objects.filter(username="76112233").exists())

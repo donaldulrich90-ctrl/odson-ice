@@ -1,0 +1,96 @@
+{% extends "gestion/base.html" %}{% load odson %}
+{% block title %}Comptabilité — {{ odson.NAME }}{% endblock %}
+{% block gestion %}
+<div class="g-head">
+  <h1>Comptabilité & rentabilité</h1>
+  <span class="muted">{{ period_label }}</span>
+</div>
+
+<div class="filters card flat" style="padding:.75rem;align-items:center">
+  <div class="seg">
+    <a href="?p=day&date={{ date }}" class="{% if granularity == 'day' %}on{% endif %}">Jour</a>
+    <a href="?p=week&date={{ date }}" class="{% if granularity == 'week' %}on{% endif %}">Semaine</a>
+    <a href="?p=month&date={{ date }}" class="{% if granularity == 'month' %}on{% endif %}">Mois</a>
+  </div>
+  <form method="get" style="display:flex;gap:.5rem;align-items:end">
+    <input type="hidden" name="p" value="{{ granularity }}">
+    <div><label class="small">Période autour du</label><input type="date" name="date" value="{{ date }}"></div>
+    <button class="btn sm">Voir</button>
+  </form>
+  <div style="margin-left:auto;display:flex;gap:.4rem">
+    <a class="btn sm ghost" href="{% url 'shop:accounting_export' 'xlsx' %}?p={{ granularity }}&date={{ date }}">⬇️ Excel</a>
+    <a class="btn sm ghost" href="{% url 'shop:accounting_export' 'pdf' %}?p={{ granularity }}&date={{ date }}">⬇️ PDF</a>
+  </div>
+</div>
+
+<div class="kpis">
+  <div class="kpi"><div class="label">Chiffre d'affaires</div><div class="value">{{ pnl.ca_total|fcfa }}</div></div>
+  <div class="kpi"><div class="label">Marge brute</div><div class="value">{{ pnl.gross|fcfa }}</div></div>
+  <div class="kpi"><div class="label">Total charges</div><div class="value">{{ pnl.charges_total|fcfa }}</div></div>
+  <div class="kpi {% if pnl.net < 0 %}alert-kpi{% endif %}">
+    <div class="label">Résultat net</div>
+    <div class="value" style="color:{% if pnl.net < 0 %}var(--red){% else %}var(--green){% endif %}">{{ pnl.net|fcfa }}</div>
+  </div>
+  <div class="kpi"><div class="label">Taux de marge nette</div><div class="value">{{ pnl.net_pct }} %</div></div>
+</div>
+
+<div class="g-grid">
+  <div class="card">
+    <h2 style="font-size:1.2rem">Compte de résultat</h2>
+    <div class="table-wrap">
+      <table>
+        <tbody>
+          <tr><td>Ventes de glaçons</td><td class="num">{{ pnl.ca_products|fcfa }}</td></tr>
+          <tr><td>Livraisons encaissées</td><td class="num">{{ pnl.delivery|fcfa }}</td></tr>
+          <tr><td>Revenus de location</td><td class="num">{{ pnl.rental_rev|fcfa }}</td></tr>
+          <tr><td><strong>Chiffre d'affaires</strong></td><td class="num"><strong>{{ pnl.ca_total|fcfa }}</strong></td></tr>
+          <tr><td>− Coût des glaçons vendus</td><td class="num" style="color:var(--red)">− {{ pnl.cogs|fcfa }}</td></tr>
+          <tr><td><strong>= Marge brute</strong> <span class="muted small">({{ pnl.gross_pct }} %)</span></td><td class="num"><strong>{{ pnl.gross|fcfa }}</strong></td></tr>
+          {% for c in pnl.charges %}<tr><td>− {{ c.label }}</td><td class="num" style="color:var(--red)">− {{ c.total|fcfa }}</td></tr>{% endfor %}
+          {% if pnl.charges %}<tr><td>Total charges</td><td class="num" style="color:var(--red)">− {{ pnl.charges_total|fcfa }}</td></tr>{% endif %}
+        </tbody>
+        <tfoot><tr><td><strong>Résultat net</strong></td><td class="num" style="color:{% if pnl.net < 0 %}var(--red){% else %}var(--green){% endif %}"><strong>{{ pnl.net|fcfa }}</strong></td></tr></tfoot>
+      </table>
+    </div>
+    <p class="small muted" style="margin-bottom:0">{{ pnl.orders_count }} commande(s) sur la période (annulées exclues). <a href="{% url 'shop:expenses' %}">Saisir une charge →</a></p>
+  </div>
+
+  <div class="card">
+    <h2 style="font-size:1.2rem">Évolution</h2>
+    <div class="bars">
+      {% for s in series %}
+        <div class="bar{% if forloop.last %} today{% endif %}" title="CA {{ s.ca|fcfa }} · Net {{ s.net|fcfa }}">
+          <span>{% if s.net %}{{ s.net|floatformat:0 }}{% endif %}</span>
+          <i style="height:{{ s.pct }}%;{% if s.net < 0 %}background:var(--red){% endif %}"></i>
+          <span>{{ s.label }}</span>
+        </div>
+      {% endfor %}
+    </div>
+    <p class="small muted" style="margin-bottom:0">Chiffre d'affaires par période ; chiffre affiché = résultat net (FCFA).</p>
+  </div>
+</div>
+
+<div class="card" style="margin-top:1rem;padding:0">
+  <div style="padding:1rem 1.1rem .25rem"><h2 style="font-size:1.2rem;margin:0">Rentabilité par sachet</h2></div>
+  {% if pnl.cost_missing %}<p class="alert" style="margin:0 1.1rem 1rem">⚠️ Certains produits n'ont pas de <strong>prix de revient</strong> : la marge affichée est surévaluée. Renseignez-le dans <a href="{% url 'shop:products' %}">Produits & prix</a>.</p>{% endif %}
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Produit</th><th class="num">Qté vendue</th><th class="num">Prix vente</th><th class="num">Revient</th><th class="num">Marge/unité</th><th class="num">CA</th><th class="num">Marge totale</th><th class="num">Marge %</th></tr></thead>
+      <tbody>
+      {% for r in pnl.product_rows %}
+        <tr>
+          <td>{{ r.name }} <span class="muted small">{{ r.unit_label }}</span></td>
+          <td class="num">{{ r.qty }}</td>
+          <td class="num">{{ r.price|fcfa }}</td>
+          <td class="num">{% if r.cost_price %}{{ r.cost_price|fcfa }}{% else %}<span class="muted">—</span>{% endif %}</td>
+          <td class="num">{{ r.unit_margin|fcfa }}</td>
+          <td class="num">{{ r.ca|fcfa }}</td>
+          <td class="num"><strong style="color:{% if r.margin < 0 %}var(--red){% else %}var(--green){% endif %}">{{ r.margin|fcfa }}</strong></td>
+          <td class="num">{{ r.margin_pct }} %</td>
+        </tr>
+      {% empty %}<tr><td colspan="8" class="center muted">Aucune vente sur la période.</td></tr>{% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

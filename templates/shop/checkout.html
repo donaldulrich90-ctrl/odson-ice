@@ -10,6 +10,7 @@
         {% if form.non_field_errors %}<div class="alert" style="margin-bottom:1rem">{{ form.non_field_errors|join:" " }}</div>{% endif %}
         <h2 style="font-size:1.3rem">Livraison</h2>
         {% if delivery_hint %}<p class="alert blue small" style="margin:0 0 1rem">🕑 {{ delivery_hint }}</p>{% endif %}
+        {% if reservation %}<p class="alert small" style="margin:0 0 1rem">📋 Commande en <strong>réservation</strong> (stock à produire) : elle est validée sur la plateforme, nous confirmons la date de disponibilité.</p>{% endif %}
         <div class="form-grid">
           {% include "shop/_field.html" with f=form.customer_name %}
           {% include "shop/_field.html" with f=form.phone %}
@@ -41,8 +42,8 @@
         {% if customer and customer.is_approved_pro and customer.credit_limit %}
           <p class="small muted">Crédit disponible : <strong>{{ customer.available_credit|fcfa }}</strong></p>
         {% endif %}
-        <button class="btn red block" style="margin-top:1rem">Valider ma commande</button>
-        <p class="small muted center" style="margin-bottom:0">Nous vous appelons pour confirmer avant la livraison.</p>
+        <button class="btn red block" style="margin-top:1rem">{% if reservation %}Valider ma réservation{% else %}Valider ma commande{% endif %}</button>
+        <p class="small muted center" style="margin-bottom:0">Votre commande est enregistrée immédiatement sur la plateforme.</p>
       </aside>
     </form>
   </div>

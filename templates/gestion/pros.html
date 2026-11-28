@@ -1,7 +1,28 @@
 {% extends "gestion/base.html" %}{% load odson %}
 {% block title %}Clients pros — {{ odson.NAME }}{% endblock %}
 {% block gestion %}
-<div class="g-head"><h1>Clients professionnels</h1></div>
+<div class="g-head"><h1>Clients pros & revendeurs</h1></div>
+
+<div class="card" style="margin-bottom:1.5rem">
+  <h2 style="font-size:1.2rem">Créer un compte pro / revendeur</h2>
+  <p class="small muted">Le compte est validé immédiatement : le client se connecte sur « Connexion » avec son numéro et le mot de passe provisoire, et bénéficie des tarifs de gros.</p>
+  <form method="post" novalidate>
+    {% csrf_token %}
+    {% if account_form.non_field_errors %}<div class="alert" style="margin-bottom:1rem">{{ account_form.non_field_errors|join:" " }}</div>{% endif %}
+    <div class="form-grid">
+      {% include "shop/_field.html" with f=account_form.kind %}
+      {% include "shop/_field.html" with f=account_form.business_name %}
+      {% include "shop/_field.html" with f=account_form.name %}
+      {% include "shop/_field.html" with f=account_form.phone %}
+      {% include "shop/_field.html" with f=account_form.zone %}
+      {% include "shop/_field.html" with f=account_form.address %}
+      {% include "shop/_field.html" with f=account_form.credit_limit %}
+      {% include "shop/_field.html" with f=account_form.password %}
+    </div>
+    <button class="btn red">Créer le compte</button>
+  </form>
+</div>
+
 <h2 style="font-size:1.2rem">Demandes en attente</h2>
 <div class="card" style="padding:0;margin-bottom:1.5rem">
   <div class="table-wrap">

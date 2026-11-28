@@ -10,8 +10,11 @@
       <a href="{% url 'shop:orders' %}" class="{% if u == 'orders' or u == 'order_manage' %}on{% endif %}">🧾 Commandes {% if nav_new_orders %}<span class="badge">{{ nav_new_orders }}</span>{% endif %}</a>
       <a href="{% url 'shop:deliveries' %}" class="{% if u == 'deliveries' %}on{% endif %}">🚚 Livraisons</a>
       <a href="{% url 'shop:stock' %}" class="{% if u == 'stock' %}on{% endif %}">🧊 Stock</a>
+      <a href="{% url 'shop:products' %}" class="{% if u == 'products' %}on{% endif %}">🏷️ Produits & prix</a>
       <a href="{% url 'shop:rentals_manage' %}" class="{% if u == 'rentals_manage' %}on{% endif %}">📦 Locations {% if nav_new_rentals %}<span class="badge">{{ nav_new_rentals }}</span>{% endif %}</a>
-      <a href="{% url 'shop:pros' %}" class="{% if u == 'pros' %}on{% endif %}">🤝 Clients pros {% if nav_pending_pros %}<span class="badge">{{ nav_pending_pros }}</span>{% endif %}</a>
+      <a href="{% url 'shop:pros' %}" class="{% if u == 'pros' %}on{% endif %}">🤝 Clients & revendeurs {% if nav_pending_pros %}<span class="badge">{{ nav_pending_pros }}</span>{% endif %}</a>
+      <a href="{% url 'shop:accounting' %}" class="{% if u == 'accounting' %}on{% endif %}">📈 Comptabilité</a>
+      <a href="{% url 'shop:expenses' %}" class="{% if u == 'expenses' %}on{% endif %}">💸 Charges</a>
       <a href="{% url 'admin:index' %}">⚙️ Administration</a>
       <a href="{% url 'shop:home' %}">🛒 Voir la boutique</a>
     </nav>

@@ -2,8 +2,10 @@ from django import forms
 from django.contrib.auth import get_user_model
 from django.contrib.auth.password_validation import validate_password
 from django.utils import timezone
+from django.utils.text import slugify
 
-from .models import Customer, Driver, Order, Product, RentalRequest, StockMovement, Zone, normalize_phone
+from .models import (Customer, Driver, Expense, Order, Product, RentalRequest,
+                     StockMovement, Zone, normalize_phone)
 
 
 def clean_bf_phone(value):
@@ -183,3 +185,78 @@ class ProApprovalForm(forms.ModelForm):
     class Meta:
         model = Customer
         fields = ["credit_limit"]
+
+
+class ExpenseForm(forms.ModelForm):
+    class Meta:
+        model = Expense
+        fields = ["date", "category", "label", "amount", "note"]
+        widgets = {
+            "date": forms.DateInput(attrs={"type": "date"}),
+            "label": forms.TextInput(attrs={"placeholder": "ex. Sachets 50×, facture SONABEL…"}),
+            "amount": forms.NumberInput(attrs={"min": 1, "step": 50, "inputmode": "numeric"}),
+        }
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        if not self.initial.get("date"):
+            self.fields["date"].initial = timezone.localdate()
+
+
+class ProductForm(forms.ModelForm):
+    """Création / édition d'un produit par le gérant (sans passer par /admin/)."""
+    class Meta:
+        model = Product
+        fields = ["name", "unit_label", "weight_kg", "price", "pro_price",
+                  "cost_price", "static_image", "is_active", "position"]
+        widgets = {
+            "unit_label": forms.TextInput(attrs={"placeholder": "ex. paquet de 2 kg"}),
+            "static_image": forms.TextInput(attrs={"placeholder": "img/glacons.jpg (facultatif)"}),
+        }
+
+    def save(self, commit=True):
+        obj = super().save(commit=False)
+        if not obj.slug:
+            base = slugify(f"{obj.name}-{obj.unit_label}")[:45] or "produit"
+            slug, i = base, 2
+            while Product.objects.filter(slug=slug).exclude(pk=obj.pk).exists():
+                slug = f"{base}-{i}"
+                i += 1
+            obj.slug = slug
+        if commit:
+            obj.save()
+        return obj
+
+
+class StaffAccountForm(forms.Form):
+    """Création directe d'un compte pro ou revendeur par l'équipe."""
+    kind = forms.ChoiceField(label="Type de compte", choices=[
+        (Customer.KIND_PRO, "Professionnel (maquis, bar, resto…)"),
+        (Customer.KIND_REVENDEUR, "Revendeur"),
+    ])
+    business_name = forms.CharField(label="Établissement", max_length=150)
+    name = forms.CharField(label="Nom du responsable", max_length=120)
+    phone = forms.CharField(label="Téléphone (identifiant)", max_length=20)
+    zone = forms.ModelChoiceField(label="Zone", queryset=Zone.objects.none(), required=False,
+                                  empty_label="—")
+    address = forms.CharField(label="Adresse / repère", max_length=255, required=False)
+    credit_limit = forms.IntegerField(label="Plafond de crédit (FCFA)", min_value=0, initial=0)
+    password = forms.CharField(label="Mot de passe provisoire", widget=forms.PasswordInput)
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields["zone"].queryset = Zone.objects.filter(is_active=True)
+
+    def clean_phone(self):
+        phone = clean_bf_phone(self.cleaned_data["phone"])
+        if get_user_model().objects.filter(username=phone).exists():
+            raise forms.ValidationError("Un compte existe déjà avec ce numéro.")
+        existing = Customer.objects.filter(phone=phone).first()
+        if existing and existing.user_id:
+            raise forms.ValidationError("Un compte existe déjà avec ce numéro.")
+        return phone
+
+    def clean_password(self):
+        pwd = self.cleaned_data["password"]
+        validate_password(pwd)
+        return pwd

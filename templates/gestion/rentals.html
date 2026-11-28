@@ -29,7 +29,7 @@
         <tr>
           <td><strong>{{ r.reference }}</strong><br><span class="small muted">{{ r.created_at|date:"d/m H:i" }}</span></td>
           <td>{{ r.customer_name }}{% if r.business_name %} <span class="small muted">({{ r.business_name }})</span>{% endif %}<br><a class="small" href="tel:{{ r.phone }}">{{ r.phone|phone_fmt }}</a><br><span class="small muted">{{ r.zone|default:"—" }} · dès le {{ r.start_date|date:"d/m" }}</span></td>
-          <td>{{ r.equipment.name }}<br><span class="small muted">{{ r.equipment.rental_price|fcfa }} / {{ r.equipment.period_word }}</span></td>
+          <td>{{ r.equipment.name }}<br><span class="small muted">{{ r.equipment.rental_price|fcfa }} / {{ r.equipment.period_word }}</span>{% if r.total_paid %}<br><span class="small ok">Encaissé : {{ r.total_paid|fcfa }}</span>{% endif %}</td>
           <td>{{ r.equipment.deposit|fcfa }}<br>
             <span class="small {% if r.deposit_paid %}ok{% else %}muted{% endif %}">{% if r.deposit_paid %}✓ encaissée{% else %}non encaissée{% endif %}</span>
             {% if r.deposit_refunded %}<br><span class="small ok">↩ rendue</span>{% endif %}
@@ -43,6 +43,13 @@
               {% if r.status == "active" %}{% include "gestion/_rental_quick.html" with action="deposit_paid" label="Basculer caution" cls="ghost" %}{% endif %}
               {% if r.is_open %}{% include "gestion/_rental_quick.html" with action="cancel" label="Annuler" cls="ghost" %}{% endif %}
             </div>
+            {% if r.status == "active" %}
+            <form method="post" action="{% url 'shop:rental_action' r.reference %}" style="display:flex;gap:.3rem;margin-top:.4rem">
+              {% csrf_token %}<input type="hidden" name="action" value="pay"><input type="hidden" name="next" value="{{ request.get_full_path }}">
+              <input type="number" name="amount" value="{{ r.equipment.rental_price }}" min="0" step="500" style="width:100px;padding:.35rem" title="Montant du loyer (FCFA)">
+              <button class="btn sm green">Encaisser</button>
+            </form>
+            {% endif %}
           </td>
         </tr>
       {% empty %}

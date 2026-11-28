@@ -7,7 +7,14 @@ Django 5, SQLite (ou PostgreSQL), déployable sur Coolify avec le `Dockerfile` f
 
 **Côté clients** (`/`)
 - Catalogue des formats (paquet 2 kg, sacs 5/10/25/50 kg) avec ajout au panier et quantités.
-- Commande sans compte : nom, téléphone, quartier, repère, date + créneau de livraison.
+- **Disponibilité affichée** sur chaque produit (quantité en stock, ou « Sur réservation »).
+- Commande **validée directement sur la plateforme**, sans compte et sans passer par WhatsApp :
+  nom, téléphone, quartier, repère, date + créneau de livraison.
+- **Réservation** : si la quantité demandée dépasse le stock, la commande est enregistrée en
+  réservation (sur production) ; le client valide quand même et suit l'avancement par référence.
+  Côté équipe, une réservation se **confirme en un clic** (bouton « Confirmer la réservation ») :
+  elle passe en « Confirmée », le stock à produire est décompté et le client est prévenu par WhatsApp
+  (si l'API est configurée).
 - **Livraison au kilomètre** depuis le siège (200 FCFA/km selon la zone), **offerte dès 50 kg** commandés —
   calculée en direct dans le récapitulatif selon le poids du panier.
 - **Créneaux horaires** affichés selon l'heure : commander avant 10h30 → livré avant midi ;
@@ -40,10 +47,25 @@ Django 5, SQLite (ou PostgreSQL), déployable sur Coolify avec le `Dockerfile` f
 - Stock : entrées de production, pertes (fonte, casse), ajustements ; déduction automatique
   à la confirmation d'une commande et remise en stock en cas d'annulation.
 - Validation des comptes pros et réglage de leur plafond de crédit.
+- **Produits & prix** (`/gestion/produits/`) : créer un produit et saisir les prix
+  (vente, gros, **prix de revient**) sans passer par l'administration ; mise à jour groupée en un clic.
+- **Clients & revendeurs** (`/gestion/pros/`) : **créer directement** un compte pro ou **revendeur**
+  (validé immédiatement, tarifs de gros), en plus de valider les demandes d'inscription.
+- **Comptabilité & rentabilité** (`/gestion/comptabilite/`) : compte de résultat par **jour / semaine / mois**,
+  chiffre d'affaires (ventes + livraisons + **revenus de location**), coût des glaçons vendus, marge brute,
+  **toutes les charges**, **résultat net**, **rentabilité par sachet** (marge par unité et marge totale),
+  graphique d'évolution, et **export Excel (.xlsx) et PDF** du rapport.
+  Les loyers de location s'encaissent depuis **Gestion → Locations** (bouton « Encaisser ») et alimentent
+  automatiquement le chiffre d'affaires (la caution, remboursable, n'est pas comptée comme revenu).
+- **Charges** (`/gestion/charges/`) : saisie de tout ce qui « charge » — eau, électricité, emballage,
+  salaires, carburant, loyer, maintenance, amortissement…
 - **Locations** (`/gestion/locations/`) : suivi des demandes (reçue → validée → en cours → clôturée),
   encaissement et restitution des cautions.
-- Administration Django complète (`/admin/`) pour produits, prix, poids, zones, distances,
-  matériel de location, livreurs, clients.
+- Administration Django complète (`/admin/`) pour produits, prix, prix de revient, poids, zones, distances,
+  charges, matériel de location, livreurs, clients.
+
+Tout le site (boutique et back-office) est **responsive** : commande et suivi depuis un téléphone,
+gestion depuis un téléphone ou un ordinateur.
 
 ## Démarrage en local
 
@@ -85,19 +107,52 @@ Puis : boutique sur http://127.0.0.1:8000, back-office sur http://127.0.0.1:8000
 Les migrations sont appliquées automatiquement à chaque démarrage (`entrypoint.sh`).
 Pour PostgreSQL, définir `POSTGRES_DB`, `POSTGRES_USER`, `POSTGRES_PASSWORD`, `POSTGRES_HOST`.
 
-## Ajouter un membre de l'équipe
+## Comptes : admin, équipe, revendeurs
 
-Dans `/admin/` → Utilisateurs → Ajouter, puis cocher **Statut équipe**. Il pourra se connecter
-sur `/connexion/` avec son identifiant et accédera à `/gestion/`.
+- **Compte admin (patron).** Créé avec `python manage.py createsuperuser`. C'est le compte qui peut
+  tout faire : saisir les prix et le prix de revient, suivre la comptabilité, créer des comptes, et
+  accéder à l'administration Django (`/admin/`). Il se connecte sur `/connexion/` et arrive sur `/gestion/`.
+- **Membres de l'équipe.** Dans `/admin/` → Utilisateurs → Ajouter, cocher **Statut équipe** ; ils
+  accèdent au back-office `/gestion/` (commandes, stock, livraisons, comptabilité…).
+- **Clients, pros et revendeurs.** Le patron crée un compte pro ou **revendeur** directement depuis
+  **Gestion → Clients & revendeurs** (validé tout de suite, tarifs de gros, plafond de crédit). Le client
+  se connecte alors sur `/connexion/` avec son **numéro de téléphone** et le mot de passe fourni.
+
+## Suivre la rentabilité
+
+Renseignez le **prix de revient** de chaque sachet dans **Gestion → Produits & prix**, saisissez vos
+**charges** dans **Gestion → Charges**, puis ouvrez **Gestion → Comptabilité** : vous obtenez le chiffre
+d'affaires, la marge brute, le total des charges et le **résultat net** par jour, par semaine ou par mois,
+ainsi que la **marge par sachet**. Sans prix de revient saisi, la marge est surévaluée (un avertissement
+le rappelle).
+
+## Notifications WhatsApp
+
+Deux niveaux, indépendants :
+
+1. **Sans aucune configuration** — sur la page de confirmation, le client a un bouton
+   **« Envoyer ma commande sur WhatsApp »** qui ouvre une discussion pré-remplie avec tous les
+   détails (référence, articles, total, adresse) vers le numéro de l'entreprise. Idem pour les locations.
+2. **Envoi automatique côté serveur** (optionnel) — dès que vous renseignez `ODSON_WA_TOKEN` et
+   `ODSON_WA_PHONE_ID` (API WhatsApp Business / Meta Cloud API), l'entreprise reçoit un message
+   automatique à **chaque nouvelle commande et demande de location** (et, si `ODSON_NOTIFY_CUSTOMER=True`,
+   une confirmation est envoyée au client). Tant que ces variables sont vides, rien n'est envoyé côté
+   serveur et **aucune commande n'est jamais bloquée** par une notification.
+
+Pour obtenir les identifiants : créez une application sur *developers.facebook.com* → produit
+*WhatsApp*, récupérez le **token** et l'**identifiant du numéro** (`phone number ID`), puis renseignez-les
+dans les variables d'environnement.
 
 ## Structure
 
 ```
 config/            paramètres, URLs
 shop/models.py     Zone, Product, Customer, Driver, Order, OrderItem, StockMovement,
-                   RentalEquipment, RentalRequest
+                   RentalEquipment, RentalRequest, Expense
 shop/views.py      boutique, panier, commande, suivi, location, comptes pros
-shop/backoffice.py tableau de bord, commandes, livraisons, stock, locations, pros
+shop/backoffice.py tableau de bord, commandes, livraisons, stock, produits & prix,
+                   locations, pros/revendeurs, comptabilité, charges, exports PDF/Excel
+shop/notifications.py  notifications WhatsApp (API Cloud optionnelle, non bloquante)
 shop/tests.py      tests (python manage.py test shop)
 templates/         pages (shop/, gestion/, registration/)
 static/            CSS, logo et visuels
@@ -110,5 +165,5 @@ static/            CSS, logo et visuels
 - Calcul automatique de la distance (et donc du tarif) via l'adresse du client (API de cartographie).
 - Paiement Mobile Money automatique via un agrégateur (CinetPay, PayDunya, Ligdicash…) avec webhook.
 - Notification SMS ou WhatsApp Business automatique à chaque nouvelle commande ou demande de location.
-- Facturation récurrente des locations au mois et rappels de fin de période.
+- Rappels automatiques d'échéance des loyers de location (mois en cours).
 - Abonnements pros (livraison quotidienne récurrente).

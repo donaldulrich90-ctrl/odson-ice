@@ -15,6 +15,7 @@
     </select></div>
   <div><label class="small">Date de livraison</label><input type="date" name="date" value="{{ date }}"></div>
   <div><label class="small">Recherche</label><input type="search" name="q" value="{{ q }}" placeholder="Réf., nom, téléphone"></div>
+  <div><label class="small">Réservations</label><label style="display:flex;gap:.4rem;align-items:center;font-weight:500"><input type="checkbox" name="reservation" value="1" {% if reservation %}checked{% endif %} style="width:auto"> uniquement</label></div>
   <button class="btn sm">Filtrer</button>
 </form>
 <div class="card" style="padding:0;margin-top:1rem">{% include "gestion/_orders_table.html" %}</div>

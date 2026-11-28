@@ -1,7 +1,7 @@
 from django.contrib import admin
 
-from .models import (Customer, Driver, Order, OrderItem, Product, RentalEquipment,
-                     RentalRequest, StockMovement, Zone)
+from .models import (Customer, Driver, Expense, Order, OrderItem, Product,
+                     RentalEquipment, RentalPayment, RentalRequest, StockMovement, Zone)
 
 
 @admin.register(Zone)
@@ -17,15 +17,15 @@ class ZoneAdmin(admin.ModelAdmin):
 
 @admin.register(Product)
 class ProductAdmin(admin.ModelAdmin):
-    list_display = ("name", "unit_label", "weight_kg", "price", "pro_price", "stock", "is_active", "is_example", "position")
-    list_editable = ("price", "pro_price", "is_active", "position")
+    list_display = ("name", "unit_label", "weight_kg", "price", "pro_price", "cost_price", "stock", "is_active", "is_example", "position")
+    list_editable = ("price", "pro_price", "cost_price", "is_active", "position")
     list_filter = ("is_active", "is_example")
     prepopulated_fields = {"slug": ("name", "unit_label")}
     readonly_fields = ("stock",)
     search_fields = ("name", "unit_label")
     fieldsets = (
         (None, {"fields": ("name", "slug", "unit_label", "weight_kg", "description")}),
-        ("Prix", {"fields": ("price", "pro_price")}),
+        ("Prix", {"fields": ("price", "pro_price", "cost_price")}),
         ("Affichage", {"fields": ("image", "static_image", "is_active", "is_example", "position")}),
         ("Stock", {"fields": ("stock",),
                    "description": "Le stock se modifie depuis Gestion → Stock, pour garder l'historique."}),
@@ -56,8 +56,8 @@ class OrderItemInline(admin.TabularInline):
 @admin.register(Order)
 class OrderAdmin(admin.ModelAdmin):
     list_display = ("reference", "customer_name", "phone", "zone", "total", "payment_method",
-                    "payment_status", "status", "driver", "delivery_date", "created_at")
-    list_filter = ("status", "payment_status", "payment_method", "zone", "delivery_date")
+                    "payment_status", "status", "is_reservation", "driver", "delivery_date", "created_at")
+    list_filter = ("status", "payment_status", "payment_method", "is_reservation", "zone", "delivery_date")
     search_fields = ("reference", "customer_name", "phone", "momo_reference")
     readonly_fields = ("reference", "subtotal", "delivery_fee", "total", "created_at", "delivered_at", "paid_at",
                        "status")
@@ -89,6 +89,22 @@ class RentalEquipmentAdmin(admin.ModelAdmin):
     list_filter = ("kind", "is_active")
     prepopulated_fields = {"slug": ("name",)}
     search_fields = ("name", "capacity_label")
+
+
+@admin.register(RentalPayment)
+class RentalPaymentAdmin(admin.ModelAdmin):
+    list_display = ("date", "rental", "amount", "note", "created_by")
+    list_filter = ("date",)
+    search_fields = ("rental__reference", "note")
+    date_hierarchy = "date"
+
+
+@admin.register(Expense)
+class ExpenseAdmin(admin.ModelAdmin):
+    list_display = ("date", "category", "label", "amount", "created_by")
+    list_filter = ("category", "date")
+    search_fields = ("label", "note")
+    date_hierarchy = "date"
 
 
 @admin.register(RentalRequest)

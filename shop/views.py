@@ -8,6 +8,7 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_POST
 
 from .cart import Cart, current_customer
+from .notifications import notify_new_order, notify_new_rental
 from .forms import (CheckoutForm, LoginForm, MomoReferenceForm, ProSignupForm,
                     RentalRequestForm, TrackForm)
 from .models import (Customer, Order, OrderItem, Product, RentalEquipment,
@@ -74,7 +75,11 @@ def cart_update(request):
 
 def cart_view(request):
     cart = Cart(request)
-    return render(request, "shop/cart.html", {"lines": cart.lines(), "subtotal": cart.subtotal()})
+    lines = cart.lines()
+    return render(request, "shop/cart.html", {
+        "lines": lines, "subtotal": cart.subtotal(),
+        "reservation": any(l["reserved"] for l in lines),
+    })
 
 
 def checkout(request):
@@ -86,6 +91,7 @@ def checkout(request):
     customer = current_customer(request)
     subtotal = sum(l["total"] for l in lines)
     weight = cart.weight()
+    reservation = any(l["reserved"] for l in lines)
 
     initial = {}
     if customer:
@@ -116,6 +122,7 @@ def checkout(request):
                 payment_method=data["payment_method"],
                 note=data["note"],
                 delivery_fee=data["zone"].fee_for(weight),
+                is_reservation=reservation,
             )
             for line in lines:
                 OrderItem.objects.create(
@@ -127,6 +134,7 @@ def checkout(request):
             order.save()
         cart.clear()
         _remember_order(request, order)
+        notify_new_order(order)
         return redirect("shop:order_done", reference=order.reference)
 
     zones = list(Zone.objects.filter(is_active=True).values("id", "delivery_fee"))
@@ -134,6 +142,7 @@ def checkout(request):
     return render(request, "shop/checkout.html", {
         "form": form, "lines": lines, "subtotal": subtotal, "zones": zones, "customer": customer,
         "weight": weight, "free_kg": free_kg, "free_reached": weight >= free_kg,
+        "reservation": reservation,
     })
 
 
@@ -224,6 +233,7 @@ def rental_request(request, slug):
                 business_name=data["business_name"], zone=data["zone"],
                 address=data["address"], start_date=data["start_date"], note=data["note"],
             )
+        notify_new_rental(req)
         messages.success(request, "Votre demande de location est enregistrée. Nous vous rappelons pour organiser la remise.")
         return redirect("shop:rental_done", reference=req.reference)
     return render(request, "shop/rental_request.html", {"equipment": equipment, "form": form})

@@ -7,7 +7,7 @@
       <div class="center" style="margin-bottom:1.25rem">
         <p style="font-size:3rem;margin:0">✅</p>
         <h1>Merci {{ order.customer_name }} !</h1>
-        <p class="muted">Votre commande est enregistrée. Gardez bien votre référence pour la suivre.</p>
+        <p class="muted">Votre commande est validée sur la plateforme. Gardez bien votre référence pour la suivre.</p>
       </div>
     {% else %}
       <h1>Commande {{ order.reference }}</h1>
@@ -16,8 +16,9 @@
     <div class="card stack">
       <div style="display:flex;justify-content:space-between;gap:1rem;flex-wrap:wrap;align-items:center">
         <div><span class="muted small">Référence</span><div class="display" style="font-size:1.6rem;font-weight:800">{{ order.reference }}</div></div>
-        <div><span class="badge {{ order.status }}">{{ order.get_status_display }}</span> <span class="badge {{ order.payment_status }}">{{ order.get_payment_status_display }}</span></div>
+        <div><span class="badge {{ order.status }}">{{ order.get_status_display }}</span> <span class="badge {{ order.payment_status }}">{{ order.get_payment_status_display }}</span>{% if order.is_reservation %} <span class="badge requested">Réservation</span>{% endif %}</div>
       </div>
+      {% if order.is_reservation %}<p class="alert" style="margin:0">📋 Réservation enregistrée sur la plateforme. Nous confirmons la date de disponibilité ; suivez l'avancement ci-dessous.</p>{% endif %}
 
       {% if order.status != "cancelled" %}
       <div class="timeline">
@@ -60,7 +61,7 @@
       </div>
 
       <div style="display:flex;gap:.5rem;flex-wrap:wrap" class="no-print">
-        <a class="btn green" target="_blank" rel="noopener" href="{% wa_link odson.WHATSAPP 'Bonjour ODSON ICE, je viens de passer la commande '|add:order.reference|add:'. Merci de me confirmer la livraison.' %}">💬 Prévenir sur WhatsApp</a>
+        <a class="btn green" target="_blank" rel="noopener" href="{% wa_link odson.WHATSAPP order.whatsapp_message %}">💬 Envoyer ma commande sur WhatsApp</a>
         <a class="btn ghost" href="{% url 'shop:invoice' order.reference %}">🧾 Facture</a>
         <a class="btn ghost" href="{% url 'shop:home' %}">Retour à la boutique</a>
       </div>

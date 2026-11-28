@@ -11,7 +11,15 @@
 </div>
 <div class="g-grid">
   <div class="card stack">
-    <div><span class="badge {{ order.status }}">{{ order.get_status_display }}</span> <span class="badge {{ order.payment_status }}">{{ order.get_payment_status_display }}</span></div>
+    <div><span class="badge {{ order.status }}">{{ order.get_status_display }}</span> <span class="badge {{ order.payment_status }}">{{ order.get_payment_status_display }}</span>{% if order.is_reservation %} <span class="badge requested">Réservation</span>{% endif %}</div>
+    {% if order.is_reservation %}<div class="alert">📋 Réservation : une partie dépasse le stock au moment de la commande. Confirmez quand la production permet de livrer (le stock passera au besoin en négatif = reste à produire).</div>
+      {% if order.status == "new" %}
+      <form method="post" action="{% url 'shop:order_quick' order.reference %}">{% csrf_token %}
+        <input type="hidden" name="action" value="confirm_resa"><input type="hidden" name="next" value="{{ request.path }}">
+        <button class="btn green block">✅ Confirmer la réservation (en un clic)</button>
+      </form>
+      {% endif %}
+    {% endif %}
     <table>
       <tbody>
         {% for item in order.items.all %}<tr><td>{{ item.quantity }} × {{ item.product_name }}</td><td class="num">{{ item.unit_price|fcfa }}</td><td class="num">{{ item.line_total|fcfa }}</td></tr>{% endfor %}

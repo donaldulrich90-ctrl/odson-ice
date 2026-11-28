@@ -5,3 +5,5 @@ data/
 media/
 staticfiles/
 .venv/
+*.zip
+Claude outputs/

@@ -176,4 +176,17 @@ ODSON = {
     # après cette date. Prix de référence au kilo pendant la promo.
     "PROMO_END": env("ODSON_PROMO_END", "2026-11-30"),
     "PRICE_PER_KG": int(env("ODSON_PRICE_PER_KG", "200")),
+
+    # --- Notifications WhatsApp (optionnel) ---
+    # Envoi AUTOMATIQUE via l'API WhatsApp Business (Meta Cloud API). Tant que
+    # WA_TOKEN et WA_PHONE_ID ne sont pas renseignés, rien n'est envoyé côté
+    # serveur (le bouton WhatsApp « un tap » fonctionne toujours, lui, sans config).
+    # Numéro de l'entreprise prévenu à chaque commande/location (format
+    # international sans +, ex. 22662171738). Par défaut = numéro WhatsApp public.
+    "NOTIFY_NUMBER": env("ODSON_NOTIFY_NUMBER", env("ODSON_WHATSAPP", "22662171738")),
+    "NOTIFY_OWNER": env_bool("ODSON_NOTIFY_OWNER", True),      # prévenir l'entreprise
+    "NOTIFY_CUSTOMER": env_bool("ODSON_NOTIFY_CUSTOMER", False),  # confirmer au client
+    "WA_TOKEN": env("ODSON_WA_TOKEN", ""),
+    "WA_PHONE_ID": env("ODSON_WA_PHONE_ID", ""),
+    "WA_API_VERSION": env("ODSON_WA_API_VERSION", "v21.0"),
 }

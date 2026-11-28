@@ -42,6 +42,7 @@
           <span class="unit">{{ p.unit_label }}</span>
           {% if p.description %}<p class="small muted" style="margin:.2rem 0">{{ p.description }}</p>{% endif %}
           <div class="price">{{ p.display_price|fcfa }}{% if p.display_price != p.price %}<s>{{ p.price|fcfa }}</s>{% endif %}</div>
+          <span class="avail {% if p.in_stock %}ok{% else %}resa{% endif %}">{% if p.in_stock %}✓ {{ p.availability_label }}{% else %}Sur réservation{% endif %}</span>
           <form method="post" action="{% url 'shop:cart_add' p.pk %}">
             {% csrf_token %}
             <input type="hidden" name="next" value="{% url 'shop:home' %}#produits">
@@ -50,7 +51,7 @@
               <input type="number" name="quantity" value="1" min="1" max="500" aria-label="Quantité">
               <button type="button" data-step="1" aria-label="Plus">+</button>
             </div>
-            <button class="btn red">Ajouter</button>
+            <button class="btn red">{% if p.in_stock %}Ajouter{% else %}Réserver{% endif %}</button>
           </form>
         </div>
       </article>

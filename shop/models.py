@@ -60,8 +60,12 @@ class Product(models.Model):
     description = models.TextField("description", blank=True)
     price = models.PositiveIntegerField("prix public (FCFA)")
     pro_price = models.PositiveIntegerField(
-        "prix pro (FCFA)", null=True, blank=True,
-        help_text="Prix de gros pour les comptes pros validés. Vide = prix public.",
+        "prix gros (FCFA)", null=True, blank=True,
+        help_text="Prix de gros pour les comptes pros et revendeurs validés. Vide = prix public.",
+    )
+    cost_price = models.PositiveIntegerField(
+        "prix de revient (FCFA)", default=0,
+        help_text="Coût de production d'une unité (eau, emballage, énergie…). Sert au calcul de la marge.",
     )
     stock = models.IntegerField("stock disponible", default=0)
     weight_kg = models.DecimalField(
@@ -97,11 +101,36 @@ class Product(models.Model):
     def in_stock(self):
         return self.stock > 0
 
+    @property
+    def unit_margin(self):
+        """Marge sur une unité au prix public = prix − prix de revient."""
+        return self.price - self.cost_price
+
+    @property
+    def margin_rate(self):
+        """Taux de marge en % du prix public (0 si le prix n'est pas défini)."""
+        if not self.price:
+            return 0
+        return round(self.unit_margin * 100 / self.price)
+
+    @property
+    def availability_label(self):
+        """Texte de disponibilité affiché au client."""
+        if self.stock > 0:
+            return f"{self.stock} disponibles"
+        return "Sur réservation"
+
 
 class Customer(models.Model):
     KIND_PARTICULIER = "particulier"
     KIND_PRO = "pro"
-    KIND_CHOICES = [(KIND_PARTICULIER, "Particulier"), (KIND_PRO, "Professionnel")]
+    KIND_REVENDEUR = "revendeur"
+    KIND_CHOICES = [
+        (KIND_PARTICULIER, "Particulier"),
+        (KIND_PRO, "Professionnel"),
+        (KIND_REVENDEUR, "Revendeur"),
+    ]
+    WHOLESALE_KINDS = {KIND_PRO, KIND_REVENDEUR}
 
     PRO_NONE = "none"
     PRO_PENDING = "pending"
@@ -146,7 +175,8 @@ class Customer(models.Model):
 
     @property
     def is_approved_pro(self):
-        return self.kind == self.KIND_PRO and self.pro_status == self.PRO_APPROVED
+        """Compte de gros validé (professionnel ou revendeur) : tarifs de gros appliqués."""
+        return self.kind in self.WHOLESALE_KINDS and self.pro_status == self.PRO_APPROVED
 
     def outstanding_credit(self):
         """Montant des commandes à crédit non encore payées (hors annulées)."""
@@ -255,6 +285,10 @@ class Order(models.Model):
     total = models.PositiveIntegerField("total", default=0)
     note = models.TextField("note du client", blank=True)
     staff_note = models.TextField("note interne", blank=True)
+    is_reservation = models.BooleanField(
+        "réservation", default=False,
+        help_text="Commande dont une partie dépasse le stock disponible : à confirmer selon la production.",
+    )
     stock_deducted = models.BooleanField(default=False, editable=False)
     created_at = models.DateTimeField("passée le", auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
@@ -346,6 +380,16 @@ class Order(models.Model):
         self.paid_at = timezone.now()
         if save:
             self.save(update_fields=["payment_status", "paid_at", "updated_at"])
+
+    def whatsapp_message(self):
+        """Message pré-rempli pour envoyer la commande à l'entreprise en un tap."""
+        lines = [f"Bonjour ODSON ICE, ma commande {self.reference} :"]
+        for it in self.items.all():
+            lines.append(f"- {it.quantity} x {it.product_name}")
+        lines.append(f"Total : {self.total} FCFA ({self.get_payment_method_display()})")
+        lines.append(f"Livraison : {self.address} ({self.zone})")
+        lines.append(f"Tel : {self.phone}")
+        return "\n".join(lines)
 
 
 class OrderItem(models.Model):
@@ -513,3 +557,71 @@ class RentalRequest(models.Model):
     @property
     def is_open(self):
         return self.status in self.OPEN_STATUSES
+
+    def total_paid(self):
+        return self.payments.aggregate(s=Sum("amount"))["s"] or 0
+
+    def whatsapp_message(self):
+        """Message pré-rempli pour envoyer la demande de location en un tap."""
+        return (f"Bonjour ODSON ICE, demande de location {self.reference} : "
+                f"{self.equipment.name}. Nom : {self.customer_name}, tél {self.phone}.")
+
+
+class RentalPayment(models.Model):
+    """Encaissement de loyer de location (hors caution, qui n'est pas un revenu)."""
+    rental = models.ForeignKey(RentalRequest, verbose_name="location",
+                               on_delete=models.CASCADE, related_name="payments")
+    date = models.DateField("date", default=timezone.localdate)
+    amount = models.PositiveIntegerField("montant (FCFA)")
+    note = models.CharField("note / période", max_length=160, blank=True,
+                            help_text="ex. « loyer novembre » ou « journée du 28/11 ».")
+    created_by = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL)
+    created_at = models.DateTimeField("saisi le", auto_now_add=True)
+
+    class Meta:
+        ordering = ["-date", "-created_at"]
+        verbose_name = "encaissement de location"
+        verbose_name_plural = "encaissements de location"
+
+    def __str__(self):
+        return f"{self.amount} FCFA — {self.rental.reference}"
+
+
+class Expense(models.Model):
+    """Charge / dépense de l'entreprise (tout ce qui « charge »)."""
+    CAT_EAU = "eau"
+    CAT_ENERGIE = "energie"
+    CAT_EMBALLAGE = "emballage"
+    CAT_SALAIRES = "salaires"
+    CAT_CARBURANT = "carburant"
+    CAT_LOYER = "loyer"
+    CAT_MAINTENANCE = "maintenance"
+    CAT_AMORTISSEMENT = "amortissement"
+    CAT_AUTRE = "autre"
+    CATEGORY_CHOICES = [
+        (CAT_EAU, "Eau"),
+        (CAT_ENERGIE, "Électricité / énergie"),
+        (CAT_EMBALLAGE, "Emballage (sachets, sacs)"),
+        (CAT_SALAIRES, "Salaires & main-d'œuvre"),
+        (CAT_CARBURANT, "Carburant / livraison"),
+        (CAT_LOYER, "Loyer"),
+        (CAT_MAINTENANCE, "Maintenance & réparations"),
+        (CAT_AMORTISSEMENT, "Amortissement du matériel"),
+        (CAT_AUTRE, "Autre"),
+    ]
+
+    date = models.DateField("date", default=timezone.localdate)
+    category = models.CharField("catégorie", max_length=16, choices=CATEGORY_CHOICES, default=CAT_AUTRE)
+    label = models.CharField("libellé", max_length=160)
+    amount = models.PositiveIntegerField("montant (FCFA)")
+    note = models.CharField("note", max_length=255, blank=True)
+    created_by = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL)
+    created_at = models.DateTimeField("saisie le", auto_now_add=True)
+
+    class Meta:
+        ordering = ["-date", "-created_at"]
+        verbose_name = "charge"
+        verbose_name_plural = "charges"
+
+    def __str__(self):
+        return f"{self.get_category_display()} — {self.amount} FCFA ({self.date})"

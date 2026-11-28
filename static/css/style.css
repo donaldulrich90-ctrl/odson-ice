@@ -256,6 +256,29 @@ body.gestion { background: #f2f6fc; }
 .hours .when { font-weight: 700; color: var(--navy); min-width: 118px; }
 @media (max-width: 760px) { .locate { grid-template-columns: 1fr; } }
 
+/* ---------- Disponibilité produit ---------- */
+.avail { display: inline-block; font-size: .8rem; font-weight: 600; margin-top: .1rem; }
+.avail.ok { color: var(--green); }
+.avail.resa { color: #8a5a00; }
+
+/* ---------- Comptabilité : sélecteur de période ---------- */
+.seg { display: inline-flex; border: 1.5px solid var(--line); border-radius: 11px; overflow: hidden; background: #fff; }
+.seg a { padding: .5rem .9rem; text-decoration: none; color: var(--navy); font-weight: 600; font-size: .9rem; border-right: 1px solid var(--line); }
+.seg a:last-child { border-right: 0; }
+.seg a.on { background: var(--navy); color: #fff; }
+
+/* ---------- Finitions mobile ---------- */
+@media (max-width: 640px) {
+  .topbar .wrap { font-size: .8rem; gap: .4rem; }
+  .g-head { flex-direction: column; align-items: flex-start; gap: .4rem; }
+  .kpis { grid-template-columns: 1fr 1fr; gap: .6rem; }
+  .kpi { padding: .7rem .8rem; }
+  .kpi .value { font-size: 1.3rem; }
+  .btn { padding: .7rem 1rem; }
+  .filters { gap: .4rem; }
+  .product .price { font-size: 1.35rem; }
+}
+
 /* ---------- Print (facture, feuille de route) ---------- */
 @media print {
   header.site, footer.site, .topbar, .wa-float, .no-print, .g-side, .messages { display: none !important; }
