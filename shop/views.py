@@ -3,8 +3,9 @@ from django.contrib import messages
 from django.contrib.auth import authenticate, get_user_model, login, logout
 from django.contrib.auth.decorators import login_required
 from django.db import transaction
-from django.http import Http404
+from django.http import Http404, HttpResponse, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
+from django.templatetags.static import static as static_url
 from django.views.decorators.http import require_POST
 
 from .cart import Cart, current_customer
@@ -293,6 +294,67 @@ def login_view(request):
 def logout_view(request):
     logout(request)
     return redirect("shop:home")
+
+
+# ---------- Application installable (PWA) ----------
+
+def manifest(request):
+    data = {
+        "name": settings.ODSON["NAME"],
+        "short_name": settings.ODSON["NAME"],
+        "description": f'{settings.ODSON["NAME"]} — {settings.ODSON["SLOGAN"]}',
+        "lang": "fr",
+        "start_url": "/",
+        "scope": "/",
+        "display": "standalone",
+        "orientation": "portrait",
+        "background_color": "#ffffff",
+        "theme_color": "#0a2d6e",
+        "icons": [
+            {"src": static_url("img/icon-192.png"), "sizes": "192x192", "type": "image/png"},
+            {"src": static_url("img/icon-512.png"), "sizes": "512x512", "type": "image/png"},
+            {"src": static_url("img/icon-512-maskable.png"), "sizes": "512x512",
+             "type": "image/png", "purpose": "maskable"},
+        ],
+    }
+    return JsonResponse(data, content_type="application/manifest+json")
+
+
+SERVICE_WORKER = """
+const CACHE = 'odson-ice-v1';
+const CORE = ['/static/css/style.css', '/static/img/logo.png', '/static/img/icon-192.png'];
+self.addEventListener('install', (e) => {
+  e.waitUntil(caches.open(CACHE).then((c) => c.addAll(CORE)).then(() => self.skipWaiting()));
+});
+self.addEventListener('activate', (e) => {
+  e.waitUntil(caches.keys().then((ks) => Promise.all(
+    ks.filter((k) => k !== CACHE).map((k) => caches.delete(k))
+  )).then(() => self.clients.claim()));
+});
+self.addEventListener('fetch', (e) => {
+  const req = e.request;
+  if (req.method !== 'GET') return;
+  e.respondWith(
+    fetch(req).then((res) => {
+      if (req.url.includes('/static/')) {
+        const copy = res.clone();
+        caches.open(CACHE).then((c) => c.put(req, copy));
+      }
+      return res;
+    }).catch(() => caches.match(req))
+  );
+});
+"""
+
+
+def service_worker(request):
+    resp = HttpResponse(SERVICE_WORKER, content_type="application/javascript")
+    resp["Service-Worker-Allowed"] = "/"
+    resp["Cache-Control"] = "no-cache"
+    return resp
+
+
+# ---------- Comptes pros ----------
 
 
 @login_required

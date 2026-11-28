@@ -256,6 +256,10 @@ body.gestion { background: #f2f6fc; }
 .hours .when { font-weight: 700; color: var(--navy); min-width: 118px; }
 @media (max-width: 760px) { .locate { grid-template-columns: 1fr; } }
 
+/* ---------- Bouton installer (PWA) ---------- */
+.install-btn { background: var(--gold); color: #3a2c00; border: 0; }
+.install-btn:hover { background: #e6a300; }
+
 /* ---------- Disponibilité produit ---------- */
 .avail { display: inline-block; font-size: .8rem; font-weight: 600; margin-top: .1rem; }
 .avail.ok { color: var(--green); }
@@ -276,7 +280,17 @@ body.gestion { background: #f2f6fc; }
   .kpi .value { font-size: 1.3rem; }
   .btn { padding: .7rem 1rem; }
   .filters { gap: .4rem; }
-  .product .price { font-size: 1.35rem; }
+}
+/* Présentation mobile « cartes larges » (option A) : une colonne, grandes photos */
+@media (max-width: 560px) {
+  .grid-products { grid-template-columns: 1fr; gap: 1rem; }
+  .product .ph { aspect-ratio: 16 / 10; }
+  .product .body { padding: 1rem 1.1rem 1.1rem; }
+  .product h3 { font-size: 1.25rem; }
+  .product .price { font-size: 1.5rem; }
+  .product form { margin-top: .6rem; }
+  .product form .btn { padding: .85rem 1rem; font-size: 1rem; }
+  .install-btn { display: none; }
 }
 
 /* ---------- Print (facture, feuille de route) ---------- */

@@ -6,6 +6,8 @@ app_name = "shop"
 
 urlpatterns = [
     path("", views.home, name="home"),
+    path("manifest.webmanifest", views.manifest, name="manifest"),
+    path("sw.js", views.service_worker, name="service_worker"),
     path("panier/", views.cart_view, name="cart"),
     path("panier/ajouter/<int:pk>/", views.cart_add, name="cart_add"),
     path("panier/maj/", views.cart_update, name="cart_update"),
