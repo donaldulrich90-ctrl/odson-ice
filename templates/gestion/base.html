@@ -15,6 +15,7 @@
       <a href="{% url 'shop:pros' %}" class="{% if u == 'pros' %}on{% endif %}">🤝 Clients & revendeurs {% if nav_pending_pros %}<span class="badge">{{ nav_pending_pros }}</span>{% endif %}</a>
       <a href="{% url 'shop:accounting' %}" class="{% if u == 'accounting' %}on{% endif %}">📈 Comptabilité</a>
       <a href="{% url 'shop:expenses' %}" class="{% if u == 'expenses' %}on{% endif %}">💸 Charges</a>
+      {% if request.user.is_superuser %}<a href="{% url 'shop:team' %}" class="{% if u == 'team' %}on{% endif %}">👤 Équipe</a>{% endif %}
       <a href="{% url 'admin:index' %}">⚙️ Administration</a>
       <a href="{% url 'shop:home' %}">🛒 Voir la boutique</a>
     </nav>

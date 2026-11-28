@@ -378,3 +378,35 @@ class ManagerToolsTests(TestCase):
         self.assertEqual(c.credit_limit, 20000)
         self.assertEqual(p.price_for(c), 850)
         self.assertTrue(get_user_model().objects.filter(username="76112233").exists())
+
+
+class TeamTests(TestCase):
+    def setUp(self):
+        self.User = get_user_model()
+        self.patron = self.User.objects.create_user("patron", password="x", is_staff=True, is_superuser=True)
+
+    def test_superuser_creates_manager_who_can_login(self):
+        self.client.force_login(self.patron)
+        self.assertEqual(self.client.get(reverse("shop:team")).status_code, 200)
+        self.client.post(reverse("shop:team"), {
+            "name": "Fatim", "username": "fatim", "password": "glacon2026!", "is_admin": "",
+        })
+        gerant = self.User.objects.get(username="fatim")
+        self.assertTrue(gerant.is_staff)
+        self.assertFalse(gerant.is_superuser)
+        # Le gérant se connecte et arrive sur le tableau de bord.
+        other = self.client_class()
+        resp = other.post(reverse("shop:login"), {"phone": "fatim", "password": "glacon2026!"})
+        self.assertRedirects(resp, reverse("shop:dashboard"))
+
+    def test_plain_staff_cannot_access_team(self):
+        staff = self.User.objects.create_user("gerant", password="x", is_staff=True)
+        self.client.force_login(staff)
+        self.assertEqual(self.client.get(reverse("shop:team")).status_code, 302)
+
+    def test_toggle_deactivates_member(self):
+        self.client.force_login(self.patron)
+        member = self.User.objects.create_user("x", password="x", is_staff=True)
+        self.client.post(reverse("shop:team_toggle", args=[member.pk]))
+        member.refresh_from_db()
+        self.assertFalse(member.is_active)

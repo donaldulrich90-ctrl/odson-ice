@@ -1,0 +1,50 @@
+{% extends "gestion/base.html" %}{% load odson %}
+{% block title %}Équipe — {{ odson.NAME }}{% endblock %}
+{% block gestion %}
+<div class="g-head"><h1>Équipe</h1></div>
+
+<div class="card" style="margin-bottom:1.5rem">
+  <h2 style="font-size:1.2rem">Créer un compte gérant</h2>
+  <p class="small muted">Le gérant se connecte ensuite sur « Connexion » avec son identifiant et le mot de passe que vous lui donnez, et accède au back-office. Cochez « Administrateur » seulement pour un co-patron (accès total).</p>
+  <form method="post" novalidate>
+    {% csrf_token %}
+    {% if form.non_field_errors %}<div class="alert" style="margin-bottom:1rem">{{ form.non_field_errors|join:" " }}</div>{% endif %}
+    <div class="form-grid">
+      {% include "shop/_field.html" with f=form.name %}
+      {% include "shop/_field.html" with f=form.username %}
+      {% include "shop/_field.html" with f=form.password %}
+      <div class="field" style="display:flex;align-items:center;gap:.5rem;align-self:end">
+        {{ form.is_admin }} <label for="{{ form.is_admin.id_for_label }}" style="margin:0">{{ form.is_admin.label }}</label>
+      </div>
+    </div>
+    <button class="btn red">Créer le compte</button>
+  </form>
+</div>
+
+<div class="card" style="padding:0">
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Nom</th><th>Identifiant</th><th>Rôle</th><th>État</th><th>Action</th></tr></thead>
+      <tbody>
+      {% for m in members %}
+        <tr>
+          <td><strong>{{ m.get_full_name|default:m.get_username }}</strong></td>
+          <td>{{ m.get_username }}</td>
+          <td>{% if m.is_superuser %}<span class="badge confirmed">Administrateur</span>{% else %}<span class="badge">Gérant</span>{% endif %}</td>
+          <td>{% if m.is_active %}<span class="ok">Actif</span>{% else %}<span class="muted">Désactivé</span>{% endif %}</td>
+          <td>
+            {% if m == request.user %}<span class="small muted">vous</span>
+            {% else %}
+              <form method="post" action="{% url 'shop:team_toggle' m.pk %}">{% csrf_token %}
+                <button class="btn sm {% if m.is_active %}ghost{% else %}green{% endif %}">{% if m.is_active %}Désactiver{% else %}Activer{% endif %}</button>
+              </form>
+            {% endif %}
+          </td>
+        </tr>
+      {% empty %}<tr><td colspan="5" class="center muted">Aucun membre.</td></tr>{% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+<p class="small muted">Un compte désactivé ne peut plus se connecter, mais son historique est conservé.</p>
+{% endblock %}

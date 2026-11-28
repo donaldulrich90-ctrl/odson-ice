@@ -112,8 +112,10 @@ Pour PostgreSQL, définir `POSTGRES_DB`, `POSTGRES_USER`, `POSTGRES_PASSWORD`, `
 - **Compte admin (patron).** Créé avec `python manage.py createsuperuser`. C'est le compte qui peut
   tout faire : saisir les prix et le prix de revient, suivre la comptabilité, créer des comptes, et
   accéder à l'administration Django (`/admin/`). Il se connecte sur `/connexion/` et arrive sur `/gestion/`.
-- **Membres de l'équipe.** Dans `/admin/` → Utilisateurs → Ajouter, cocher **Statut équipe** ; ils
-  accèdent au back-office `/gestion/` (commandes, stock, livraisons, comptabilité…).
+- **Membres de l'équipe (gérants).** Le patron les crée depuis **Gestion → Équipe** (`/gestion/equipe/`,
+  réservé à l'admin) : un formulaire nom + identifiant + mot de passe, et on peut activer/désactiver un
+  compte. Les gérants se connectent sur `/connexion/` et accèdent au back-office `/gestion/`
+  (commandes, stock, livraisons, comptabilité…). La case « Administrateur » donne l'accès total.
 - **Clients, pros et revendeurs.** Le patron crée un compte pro ou **revendeur** directement depuis
   **Gestion → Clients & revendeurs** (validé tout de suite, tarifs de gros, plafond de crédit). Le client
   se connecte alors sur `/connexion/` avec son **numéro de téléphone** et le mot de passe fourni.

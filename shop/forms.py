@@ -187,6 +187,29 @@ class ProApprovalForm(forms.ModelForm):
         fields = ["credit_limit"]
 
 
+class StaffMemberForm(forms.Form):
+    """Création d'un compte équipe (gérant) ou administrateur par le patron."""
+    name = forms.CharField(label="Nom complet", max_length=120)
+    username = forms.CharField(
+        label="Identifiant de connexion", max_length=150,
+        help_text="Ce que le gérant saisira sur la page Connexion (ex. prénom ou numéro).")
+    is_admin = forms.BooleanField(
+        label="Administrateur (accès total, y compris /admin/)", required=False)
+    password = forms.CharField(label="Mot de passe provisoire", widget=forms.PasswordInput)
+
+    def clean_username(self):
+        username = self.cleaned_data["username"].strip()
+        if not username:
+            raise forms.ValidationError("Identifiant requis.")
+        if get_user_model().objects.filter(username=username).exists():
+            raise forms.ValidationError("Cet identifiant existe déjà.")
+        return username
+
+    def clean_password(self):
+        validate_password(self.cleaned_data["password"])
+        return self.cleaned_data["password"]
+
+
 class ExpenseForm(forms.ModelForm):
     class Meta:
         model = Expense

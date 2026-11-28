@@ -17,7 +17,7 @@ from django.db import transaction
 from django.http import Http404, HttpResponse
 
 from .forms import (ExpenseForm, OrderStatusForm, ProApprovalForm, ProductForm,
-                    StaffAccountForm, StockMovementForm)
+                    StaffAccountForm, StaffMemberForm, StockMovementForm)
 from .notifications import notify_reservation_confirmed
 from .models import (Customer, Driver, Expense, Order, OrderItem, Product,
                      RentalPayment, RentalRequest, StockMovement)
@@ -581,6 +581,43 @@ def _to_int(value):
         return max(0, int(value))
     except (TypeError, ValueError):
         return None
+
+
+# ---------- Équipe (réservé au patron / superuser) ----------
+
+@staff_member_required
+def team(request):
+    if not request.user.is_superuser:
+        messages.error(request, "Seul l'administrateur peut gérer l'équipe.")
+        return redirect("shop:dashboard")
+    User = get_user_model()
+    form = StaffMemberForm(request.POST or None)
+    if request.method == "POST" and form.is_valid():
+        data = form.cleaned_data
+        User.objects.create_user(
+            username=data["username"], password=data["password"], first_name=data["name"][:150],
+            is_staff=True, is_superuser=data["is_admin"])
+        role = "administrateur" if data["is_admin"] else "gérant"
+        messages.success(request, f"Compte {role} créé pour {data['name']}.")
+        return redirect("shop:team")
+    members = User.objects.filter(is_staff=True).order_by("-is_superuser", "username")
+    return render(request, "gestion/team.html", {"form": form, "members": members})
+
+
+@staff_member_required
+@require_POST
+def team_toggle(request, pk):
+    if not request.user.is_superuser:
+        messages.error(request, "Seul l'administrateur peut gérer l'équipe.")
+        return redirect("shop:dashboard")
+    user = get_object_or_404(get_user_model(), pk=pk)
+    if user == request.user:
+        messages.error(request, "Vous ne pouvez pas désactiver votre propre compte.")
+    else:
+        user.is_active = not user.is_active
+        user.save(update_fields=["is_active"])
+        messages.success(request, f"{user.get_username()} : {'activé' if user.is_active else 'désactivé'}.")
+    return redirect("shop:team")
 
 
 @staff_member_required
